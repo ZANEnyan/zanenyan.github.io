@@ -25,9 +25,11 @@
 .lab-story{
   --ink:#fff;--process-accent:#8fd2df;
   --lab-paper:linear-gradient(90deg,#00002b,#0d0022 25%,#180019 50%,#18000e 75%,#1e0000);
-  --gutter:clamp(22px,6vw,128px);--column-gap:4.15vw;
+  --spread-max:2020px;--spread-width:min(100vw,var(--spread-max));
+  --gutter:max(22px,calc(var(--spread-width) * .06));--column-gap:calc(var(--spread-width) * .0415);
+  --copy-column:49%;
   --section-space:clamp(76px,7vw,132px);--row-space:clamp(38px,3.7vw,72px);
-  --chapter-size:min(2.53vw,60px);--sub-size:clamp(24px,2vw,37px);
+  --chapter-size:calc(var(--spread-width) * .0253);--sub-size:clamp(24px,2vw,37px);
   background:var(--lab-paper);color:var(--ink);padding:64svh 0 var(--section-space);
   font-family:"LAB Gotham","LAB Montserrat",Arial,sans-serif;font-weight:500;
   font-size:clamp(16px,1.32vw,23px);line-height:1.55;letter-spacing:.004em;
@@ -54,7 +56,7 @@
   .lab-type-art{display:none}
   .lab-type-text{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
 }
-.lab-margin{padding-inline:var(--gutter)}
+.lab-margin,.lab-world{max-width:var(--spread-max);margin-inline:auto;padding-inline:var(--gutter)}
 .lab-section{padding-top:var(--section-space)}
 .lab-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:var(--column-gap);align-items:start}
 .lab-row :is(.lab-label,.lab-copy){min-width:0}
@@ -133,7 +135,7 @@ lab-asset-rail{
 .asset-carousel .scene-next{left:calc(100% + max(0px,var(--gutter) * .47 - var(--arrow) / 2))}
 lab-scene-gallery{
   --photo-width:71%;--caption-gap:clamp(58px,4.65vw,89px);--arrow:clamp(44px,3.2vw,54px);
-  display:grid;align-content:center;min-height:100svh;max-width:156.6svh;margin-inline:auto;
+  display:grid;align-content:center;min-height:100svh;
   padding-block:5.5svh 4svh;row-gap:min(4.6svh,44px)}
 .scene-view{position:relative}
 .scene-slides{display:grid;isolation:isolate}
@@ -178,19 +180,20 @@ lab-scene-gallery{
 .lab-trace{max-width:1300px}
 
 @media(min-width:821px){
-  /* Keep the title rail near one third. Anchor the reading measure to the far margin. */
-  .lab-row{grid-template-columns:32% min(49%,59ch);justify-content:space-between}
+  /* Keep the column starts consistent. Paragraphs limit their own line length. */
+  .lab-row{grid-template-columns:32% var(--copy-column);justify-content:space-between}
   .lab-art-characters{grid-template-columns:12.9% minmax(0,1fr) min(37%,53ch);
     column-gap:clamp(16px,2.15vw,38px)}
   .lab-art-characters>.lab-copy{grid-area:1 / 3}
   .lab-art-characters>.lab-character-loop{grid-area:1 / 2;justify-self:center;width:min(100%,63svh,720px);margin:0}
-  .lab-game-references{grid-template-columns:36% min(49%,59ch);justify-content:space-between}
-  .lab-row.lab-film{grid-template-columns:min(39%,620px) min(49%,59ch)}
+  .lab-game-references{grid-template-columns:36% var(--copy-column);justify-content:space-between}
+  .lab-row.lab-film{grid-template-columns:min(39%,620px) var(--copy-column)}
   .lab-film-stills{grid-column:1;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
   .lab-film>.lab-copy{grid-column:2;grid-row:2;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
   /* Hold the photograph and its introduction together while the wave clears. */
   .lab-opening::after{content:"";display:block;height:40svh}
   .lab-opening-content{position:sticky;top:0}
+  lab-scene-gallery>.scene-view,lab-scene-gallery>.scene-thumbs{width:min(100%,156.6svh)}
 }
 @media(min-width:821px) and (max-width:1100px){
   .lab-film-stills{align-self:start;gap:clamp(26px,4vw,44px)}
@@ -224,16 +227,12 @@ lab-scene-gallery{
 }
 
 /* World Background and the reciprocal link HUD. */
-.lab-world{max-width:1440px;margin-inline:auto;padding-inline:min(6vw,86px)}
 .lab-world .world-opening{container-type:inline-size}
 .lab-world .world-opening .lab-heading{font-size:min(var(--chapter-size),6.4cqw)}
 .lab-world .world-opening .lab-type-art{flex-wrap:nowrap}
-.lab-world .world-copy{--emphasis-size:clamp(20px,1.55vw,23px)}
+.lab-world .world-copy{--emphasis-size:clamp(20px,1.55vw,27px)}
 .lab-story .world-copy p{max-width:none;text-align:justify;text-align-last:start}
 .lab-world .world-opening .lab-heading+p{margin-top:clamp(20px,2vw,30px)}
-@media(min-width:1441px){
-   .lab-world{--chapter-size:36.43px;font-size:19.008px}
-}
 .lab-story .protocol{display:block;width:min(84%,1040px);margin:clamp(24px,2.5vw,36px) auto clamp(32px,3vw,44px)}
 .lab-story .protocol-art{margin:0}
 .lab-story .protocol-label{margin:clamp(6px,1vw,15px) 0 0}
@@ -307,7 +306,6 @@ lab-scene-gallery{
 }
 
 /* Level Design / Game Flow */
-.lab-level{max-width:2020px;margin-inline:auto}
 .route-sequence{
   display:block;
   --pair-gap:clamp(10px,2svh,26px);
@@ -324,7 +322,7 @@ lab-scene-gallery{
 .figure-stack{position:relative;display:grid;gap:var(--pair-gap)}
 .route-figure{min-width:0}
 .route-figure figcaption{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:4vw;
+  display:grid;grid-template-columns:minmax(0,1fr) var(--copy-column);gap:var(--column-gap);
   align-items:baseline;min-height:2.8em;margin-top:0;
   color:inherit;font:inherit;line-height:1.4;letter-spacing:inherit;
 }

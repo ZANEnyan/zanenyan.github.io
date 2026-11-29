@@ -125,9 +125,9 @@ function showWordmark(){
  },hold);
 }
 
-function restartWordmarks(){
+function restartWordmarks(startFrame = 0){
  clearTimeout(wordTimer);
- wordFrame = 0;
+ wordFrame = reduced.matches ? 0 : startFrame;
  showWordmark();
 }
 
@@ -252,5 +252,10 @@ document.addEventListener('visibilitychange',()=>{
  clearTimeout(wordTimer);
  if(!document.hidden)showWordmark();
 });
-window.addEventListener('site-ready',restartWordmarks,{once:true});
-restartWordmarks();
+// Continue the loader's language cuts immediately. The usual English hold
+// starts when the cycle first wraps back to the English signature.
+if(document.documentElement.classList.contains('site-starting')){
+ window.addEventListener('site-ready',()=>restartWordmarks(1),{once:true});
+}else{
+ restartWordmarks(1);
+}

@@ -21,8 +21,13 @@ nav button:focus-visible{outline-color:var(--nav-ink)}
 .nav-label[inert]{opacity:0;transform:translateY(-.22em);pointer-events:none}
 #home{width:clamp(86px,11.5vw,168px)}
 #home svg{width:100%;height:auto}
+main{--signature-height:min(12.5vw,23svh)}
 h1{position:absolute;bottom:0;width:100%;margin:0;line-height:0;pointer-events:none}
-h1 svg{display:block;width:100%;height:min(12.5vw,23svh);fill:#141311}
+h1 svg{display:block;width:100%;height:var(--signature-height);fill:#141311}
+.home-credit{position:absolute;left:min(79.3%,calc(100% - 10.6em - max(8px,env(safe-area-inset-right))));top:64%;transform:translateY(-50%);
+  color:#000;font-size:clamp(15px,1.18vw,21px);line-height:0;pointer-events:none}
+.home-credit svg{display:block;height:1.6em;width:auto;fill:currentColor;overflow:visible}
+main:not([data-view="home"]) .home-credit{display:none}
 main[data-flying] :is(h1,#home) svg{visibility:hidden}
 .signature-flight{position:fixed;top:0;left:0;z-index:4;pointer-events:none;transform-origin:0 0;display:block}
 #stage{transition:opacity 360ms ease}
@@ -101,7 +106,7 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 #load-words.ready + span{visibility:hidden}
 @keyframes load-languages{from{transform:translateY(0)}to{transform:translateY(-100%)}}
 @media(prefers-reduced-motion:reduce){#load-words.ready{animation:none}}
-</style><link rel="stylesheet" href="lab.css?v=67"></head><body>
+</style><link rel="stylesheet" href="lab.css?v=68"></head><body>
 <div id="site-loader">
   <button type="button" id="load-enter" disabled aria-label="Enter site while loading"><span id="load-progress">0%</span></button>
   <div id="load-label" aria-hidden="true"><img id="load-words" src="assets/loading-words.svg" alt="" onload="this.classList.add('ready')"><span>LOADING</span></div>
@@ -147,6 +152,7 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
     <svg viewBox="0 0 1280 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="assets/wordmarks.svg?v=33#en"></use></svg>
   </button>
 </nav>
+<small class="home-credit"><svg viewBox="0 0 212 32" width="212" height="32" role="img" aria-label="© 2026 Zanen Yan"><use href="assets/navigation.svg?v=33#copyright-year"></use><use x="65" data-slot="owner" href="assets/navigation.svg?v=33#owner-en"></use></svg></small>
 <h1 aria-label="Zanen Yan"><svg viewBox="0 0 1280 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use id="word" href="assets/wordmarks.svg?v=33#en"></use></svg></h1>
 <section class="page" id="resume-view" aria-labelledby="resume-title" inert>
   <article><h2 id="resume-title" tabindex="-1">Résumé</h2>
@@ -506,5 +512,5 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 <script src="lab-runners.js?v=2"></script>
 <script src="lab-scene-gallery.js?v=1"></script>
 <script src="lab-asset-rail.js?v=1"></script>
-<script src="assets/three.min.js"></script><script src="disc-well.js?v=13.0"></script><script src="hardware.js?v=27"></script><script src="studio.js?v=26"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=38"></script><script src="a24-dissolve.js?v=38"></script><script src="lab-protocol.js"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=40"></script><script src="games.js?v=29"></script><script src="optical-disc.js?v=24"></script><script src="disc-gallery.js?v=39"></script><script src="scene.js?v=38"></script></body></html>
+<script src="assets/three.min.js"></script><script src="disc-well.js?v=13.0"></script><script src="hardware.js?v=27"></script><script src="studio.js?v=26"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=39"></script><script src="a24-dissolve.js?v=38"></script><script src="lab-protocol.js"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=40"></script><script src="games.js?v=29"></script><script src="optical-disc.js?v=24"></script><script src="disc-gallery.js?v=39"></script><script src="scene.js?v=38"></script></body></html>
 
