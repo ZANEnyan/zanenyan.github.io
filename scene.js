@@ -1,17 +1,25 @@
 const cameraView = {x:0,y:0};
 
 let paint=()=>{},hitConsole=()=>{};
-function setup(castings,studio){
+async function setup(castings,studio){
  const T=THREE,renderer=new T.WebGLRenderer({antialias:true,alpha:false});
+ const yieldToPage=()=>globalThis.scheduler?.yield ? scheduler.yield() : new Promise(resolve=>setTimeout(resolve,0));
+ const manager=new T.LoadingManager();
+ const texturesReady=new Promise(resolve=>{manager.onLoad=resolve});
+ manager.itemStart('scene-setup');
+ let warming=true;
+ await yieldToPage();
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,1,50000);
  const bg=0xf6f5f4;scene.background=new T.Color(bg);
  installStudio(T,renderer,scene,studio);
+ await yieldToPage();
  const floor=studioFloor(T,scene,studio);
  let loadFrame=0;
  function repaintAfterLoad(){
-  if(!loadFrame)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
+  if(!warming && !loadFrame)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
  }
- const hw=buildHardware(T,scene,repaintAfterLoad,castings);
+ const hw=buildHardware(T,scene,repaintAfterLoad,castings,manager);
+ await yieldToPage();
  finishHardware(T,hw,studio);
  const homeYaw=.39,homePitch=.55;
  const right=new T.Vector3(Math.cos(homeYaw),0,-Math.sin(homeYaw)),forward=new T.Vector3(Math.sin(homeYaw),0,Math.cos(homeYaw));
@@ -70,7 +78,19 @@ function setup(castings,studio){
  const cordShadow=new T.Mesh(ribbonMesh,shadowInk);cordShadow.renderOrder=-1;scene.add(cordShadow);
  const browseZoom=.88;
  let zoom=0,framing=0,lid=0,powerPress=0,openPress=0,powerLight=0,insertion=0,revision=0,operating=false;
- const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc);
+ const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager);
+ rack.prepare();
+ manager.itemEnd('scene-setup');
+ await texturesReady;
+ try {
+  await renderer.compileAsync(scene,cam);
+  await yieldToPage();
+  await rack.warm();
+ } catch (error) {
+  // Some drivers cannot precompile. They can still use the normal render path.
+  console.warn('Continuing with on-demand shader compilation.',error);
+ }
+ await yieldToPage();
  function updatePose(){
   studio.pose.value=lid;
   const rise=Math.min(1,lid/.0025),clear=Math.max(0,1-lid/.085);
@@ -98,6 +118,7 @@ function setup(castings,studio){
   rack.setProgress(insertion);rack.layout(cameraAnimating);renderer.render(scene,cam);rack.render();
  };
  function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);paint()}
+ warming=false;
  resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
  // Changing sections invalidates the entire previous camera/lid sequence.
  function animate(values,ms,token){
@@ -192,9 +213,8 @@ async function loadCastings(){
  }
  return geometries;
 }
-Promise.resolve().then(()=>Promise.all([loadCastings(),loadStudio(THREE)])).then(([geometry,studio])=>{
- setup(geometry,studio);
-}).catch(error=>{
+const sceneReady=Promise.resolve().then(()=>Promise.all([loadCastings(),loadStudio(THREE)]))
+ .then(([geometry,studio])=>setup(geometry,studio)).catch(error=>{
  console.warn('3D display unavailable.',error);
  gameUnavailable=true;
  if(currentView==='games'){
@@ -202,6 +222,7 @@ Promise.resolve().then(()=>Promise.all([loadCastings(),loadStudio(THREE)])).then
   gameStatus.textContent='3D preview unavailable. Reload to try again.';
  }
 });
+if (typeof siteLoading!=='undefined') siteLoading.finish(sceneReady);
 let drag=null, spring=0;
 function coordinate(distance){
  // The slope decreases continuously as travel increases in any direction.

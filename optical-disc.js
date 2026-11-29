@@ -1,7 +1,7 @@
 // Disc construction and surface settings adapted from Ravi Klaassens' A24 gallery.
 // The six local maps are baked from its reflection, print and track generators.
-function makeDiscFactory(T, renderer, redraw) {
-  const loader = new T.TextureLoader().setPath('assets/discs/');
+function makeDiscFactory(T, renderer, redraw, manager) {
+  const loader = new T.TextureLoader(manager).setPath('assets/discs/');
   function texture(file, color = false) {
     const map = loader.load(file + '.webp', redraw);
     if (color) map.colorSpace = T.SRGBColorSpace;

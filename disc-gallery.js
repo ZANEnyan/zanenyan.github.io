@@ -1,4 +1,4 @@
-function createDiscGallery(T, scene, camera, renderer, games, redraw, insert) {
+function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager) {
   const slotCount=Math.min(4,games.length);
   const leftSlots=Math.floor(slotCount/2), rightSlots=slotCount-leftSlots-1;
   const controls = document.querySelector('#disc-controls');
@@ -122,7 +122,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert) {
   }
   function prepare() {
     if (slotCount && !items.length) {
-      const create = makeDiscFactory(T,renderer,redraw);
+      const create = makeDiscFactory(T,renderer,redraw,manager);
       items = Array.from({length:slotCount},(_,index) => {
         const item = create();
         item.pick.userData.index = index;
@@ -150,6 +150,29 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert) {
     }
     lastFrame=0; speed=0; selected=-1; position=goal; snapshots=[];
     trackMouse=false;hover=-1;mouseTime=-Infinity;sweepSpeed.set(0,0);caption();
+  }
+  // Warm the actual meshes, including the glass pass and the fading insertion
+  // materials. The off-DOM canvas never enters the interactive gallery here.
+  async function warm() {
+    if (!items.length) return;
+    const mapping=renderer.toneMapping, exposure=renderer.toneMappingExposure;
+    renderer.toneMapping=T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=.86;
+    galleryLens.position.set(0,0,4.4);
+    try {
+      for (const item of items) item.disc.visible=true;
+      await renderer.compileAsync(discScene,galleryLens);
+      renderer.render(discScene,galleryLens);
+      for (const item of items.slice(1)) for (const mat of item.surfaces) mat.transparent=true;
+      await renderer.compileAsync(discScene,galleryLens);
+    } finally {
+      for (const item of items) {
+        item.disc.visible=false;
+        for (const mat of item.surfaces) mat.transparent=false;
+      }
+      renderer.toneMapping=mapping;
+      renderer.toneMappingExposure=exposure;
+    }
   }
   function enter() {
     goal=0;
@@ -565,5 +588,5 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert) {
     if (detail.hidden) pick(centreSlot());
     else flow.scrollTo({top:flow.clientHeight,behavior:reduced.matches?'instant':'smooth'});
   });
-  return {prepare,enter,browse,clear,layout,render,phaseTo,setProgress(t){progress=t}};
+  return {prepare,warm,enter,browse,clear,layout,render,phaseTo,setProgress(t){progress=t}};
 }

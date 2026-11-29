@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond.woff2" crossorigin><title>Zanen Yan</title>
+<html lang="en"><head><script>document.documentElement.classList.add("site-starting")</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond.woff2" crossorigin><title>Zanen Yan</title>
 <style>
 @font-face{font-family:"EB Garamond";src:url("assets/fonts/eb-garamond.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
 *{box-sizing:border-box}body{margin:0;color:#191815;background:#f6f5f4;font-family:"EB Garamond",Georgia,serif;font-weight:400;overflow:hidden}main{position:relative;height:100svh}#stage{position:absolute;inset:0;touch-action:none;cursor:grab;background:url(assets/fallback.webp?v=13) center 44%/max(100%,min(177.68svh,246vw)) auto no-repeat}#stage:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
@@ -85,7 +85,22 @@ main:is([data-view="resume"],[data-view="contact"]) #stage{opacity:0;pointer-eve
 button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-offset:3px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.nav-label,.page,.page[data-open],#stage{transition:none}}
-</style><link rel="stylesheet" href="lab.css?v=67"></head><body><main data-view="home">
+/* The entry screen uses the same paper and ink as the homepage. */
+#site-loader{display:none}
+.site-starting #site-loader{position:fixed;inset:0;z-index:20;display:grid;place-content:center;
+  background:#f6f5f4;color:#191815;text-align:center;font:normal clamp(18px,2vw,26px)/1.3 "EB Garamond",Georgia,serif}
+.site-starting main{visibility:hidden}
+#load-progress{display:inline-block;min-width:2.6em;font-variant-numeric:tabular-nums}
+#site-loader::after{content:"";justify-self:center;margin-top:.55em;width:2.4em;height:1px;background:currentColor;
+  will-change:transform,opacity;animation:load-pulse 1.2s ease-in-out infinite alternate}
+@keyframes load-pulse{from{opacity:.25;transform:scaleX(.45)}to{opacity:.75;transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#site-loader::after{animation:none}}
+#load-enter{position:absolute;bottom:12svh;justify-self:center;border:0;background:none;color:inherit;
+  font:inherit;font-size:17px;text-decoration:underline;text-underline-offset:.2em;padding:10px;cursor:pointer}
+</style><link rel="stylesheet" href="lab.css?v=67"></head><body>
+<div id="site-loader"><div role="status"><span id="load-label">Loading</span> <span id="load-progress" aria-hidden="true"></span></div>
+<button type="button" hidden id="load-enter">Enter site</button></div>
+<main data-view="home">
 <div id="game-flow" tabindex="-1"><div id="game-track"><div id="game-landing"><div id="game-boundary" data-nav-surface="light"><div id="game-hero">
 <div id="stage" tabindex="0" role="region" aria-label="PlayStation. Drag in any direction to look around. Click the console or choose Games to open the lid."></div>
 <div id="disc-controls" role="group" aria-label="Game discs" hidden>
@@ -480,8 +495,9 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
   </section>
 </article>
 </template>
+<script src="site-loading.js?v=1" onerror="document.documentElement.classList.remove('site-starting')"></script>
 <script src="lab-runners.js?v=2"></script>
 <script src="lab-scene-gallery.js?v=1"></script>
 <script src="lab-asset-rail.js?v=1"></script>
-<script src="assets/three.min.js"></script><script src="disc-well.js?v=13.0"></script><script src="hardware.js?v=26"></script><script src="studio.js?v=26"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=37"></script><script src="a24-dissolve.js?v=38"></script><script src="lab-protocol.js"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=40"></script><script src="games.js?v=29"></script><script src="optical-disc.js?v=23"></script><script src="disc-gallery.js?v=38"></script><script src="scene.js?v=37"></script></body></html>
+<script src="assets/three.min.js"></script><script src="disc-well.js?v=13.0"></script><script src="hardware.js?v=27"></script><script src="studio.js?v=26"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=38"></script><script src="a24-dissolve.js?v=38"></script><script src="lab-protocol.js"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=40"></script><script src="games.js?v=29"></script><script src="optical-disc.js?v=24"></script><script src="disc-gallery.js?v=39"></script><script src="scene.js?v=38"></script></body></html>
 

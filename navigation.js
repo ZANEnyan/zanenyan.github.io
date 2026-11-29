@@ -116,7 +116,7 @@ function showWordmark(){
   label.setAttribute('href','assets/navigation.svg?v=33#' + label.dataset.slot + '-' + id);
  }
  queueNavSurfaces();
- if(reduced.matches || document.hidden)return;
+ if(reduced.matches || document.hidden || document.documentElement.classList.contains('site-starting'))return;
  const progress = (wordFrame - 1) / (wordmarks.length - 2);
  const hold = wordFrame === 0 ? englishHold : fastestCut * Math.pow(slowestCut / fastestCut,progress);
  wordTimer = setTimeout(()=>{
@@ -252,4 +252,5 @@ document.addEventListener('visibilitychange',()=>{
  clearTimeout(wordTimer);
  if(!document.hidden)showWordmark();
 });
+window.addEventListener('site-ready',restartWordmarks,{once:true});
 restartWordmarks();
