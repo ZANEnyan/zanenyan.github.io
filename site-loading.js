@@ -1,7 +1,7 @@
 const siteLoading = (() => {
   const root = document.documentElement;
   const main = document.querySelector('main');
-  const label = document.querySelector('#load-label');
+  const status = document.querySelector('#load-status');
   const progress = document.querySelector('#load-progress');
   const enter = document.querySelector('#load-enter');
   main.inert = true;
@@ -49,12 +49,9 @@ const siteLoading = (() => {
     })];
   let next = 0, done = 0, sceneReady = false;
   function update() {
-    if (done === jobs.length && !sceneReady) {
-      label.textContent = 'Preparing 3D';
-      progress.textContent = '';
-    } else {
-      progress.textContent = Math.floor(100 * (done + Number(sceneReady)) / (jobs.length + 1)) + '%';
-    }
+    const percent = Math.floor(100 * (done + Number(sceneReady)) / (jobs.length + 1));
+    progress.textContent = percent + '%';
+    status.setAttribute('aria-valuenow', percent);
   }
   async function loadBatch() {
     while (next < jobs.length) {
@@ -73,7 +70,10 @@ const siteLoading = (() => {
   }
   update();
   const mediaReady = Promise.all(Array.from({length: 6}, loadBatch));
-  const slowConnection = setTimeout(() => { enter.hidden = false; }, 18000);
+  const slowConnection = setTimeout(() => {
+    enter.disabled = false;
+    enter.title = enter.getAttribute('aria-label');
+  }, 18000);
   function reveal() {
     if (!root.classList.contains('site-starting')) return;
     clearTimeout(slowConnection);
@@ -88,7 +88,6 @@ const siteLoading = (() => {
         await scene;
       } finally {
         sceneReady = true;
-        label.textContent = 'Loading';
         update();
         await mediaReady;
         reveal();
