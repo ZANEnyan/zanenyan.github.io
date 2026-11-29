@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond.woff2" crossorigin><title>Zanen Yan</title>
+<style>
+@font-face{font-family:"EB Garamond";src:url("assets/fonts/eb-garamond.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
+*{box-sizing:border-box}body{margin:0;color:#191815;background:#f6f5f4;font-family:"EB Garamond",Georgia,serif;font-weight:400;overflow:hidden}main{position:relative;height:100svh}#stage{position:absolute;inset:0;touch-action:none;cursor:grab;background:url(assets/fallback.webp?v=13) center 44%/max(100%,min(177.68svh,246vw)) auto no-repeat}#stage:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
+nav{position:absolute;z-index:3;inset-inline:2vw;top:max(0px,calc(2.2svh - 10px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;font-size:clamp(16px,1.2vw,24px);pointer-events:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+nav button{grid-row:1;min-width:0;max-width:100%;min-height:max(44px,1.6em);display:flex;align-items:center;pointer-events:auto;border:0;padding:0;background:transparent}
+nav,.footer-directory{--nav-idle:#65625f;--nav-ink:#171614}
+nav button,.footer-directory button{color:var(--nav-idle)}
+nav svg,.footer-directory svg{display:block;fill:currentColor;pointer-events:none}
+nav button[data-surface$="dark"]{--nav-idle:#c7c4be;--nav-ink:#fffdfa}
+nav #home,nav button:is(:focus-visible,:active),.footer-directory button:is([aria-current],:focus-visible,:active){color:var(--nav-ink)}
+nav button:focus-visible{outline-color:var(--nav-ink)}
+@media(hover:hover){nav button:hover,.footer-directory button:hover{color:var(--nav-ink)}}
+.nav-label svg{height:1.6em;width:auto;max-width:100%}
+#games,#home[data-slot="games"]{grid-column:1;justify-self:start}
+#resume,#home[data-slot="resume"]{grid-column:2;justify-self:center}
+#contact,#home[data-slot="contact"]{grid-column:3;justify-self:end}
+.nav-label{transition:opacity 180ms ease,transform 220ms ease}
+.nav-label[inert]{opacity:0;transform:translateY(-.22em);pointer-events:none}
+#home{width:clamp(86px,11.5vw,168px)}
+#home svg{width:100%;height:auto}
+h1{position:absolute;bottom:0;width:100%;margin:0;line-height:0;pointer-events:none}
+h1 svg{display:block;width:100%;height:min(12.5vw,23svh);fill:#141311}
+main[data-flying] :is(h1,#home) svg{visibility:hidden}
+.signature-flight{position:fixed;top:0;left:0;z-index:4;pointer-events:none;transform-origin:0 0;display:block}
+#stage{transition:opacity 360ms ease}
+#game-flow{position:absolute;inset:0;overflow:hidden;scrollbar-width:none}
+#game-flow[data-reading]{overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none}
+#game-flow[data-reading] #stage{touch-action:pan-y pinch-zoom}
+#game-track{position:relative;height:100%;overflow:clip}
+#game-hero{position:relative;height:100svh}
+#game-flow[data-reading] #game-track{height:200%}
+#game-landing{position:relative;--game-lift:13svh;height:calc(100svh + var(--game-lift));transition:transform 450ms cubic-bezier(.33,0,.17,1);pointer-events:none}
+#game-flow[data-reading] #game-landing{transform:translateY(calc(-1 * var(--game-lift)))}
+#game-boundary{position:relative;height:100svh;background:#f6f5f4;pointer-events:auto}
+#game-flow[data-reading] #game-boundary{height:calc(100% + 32svh)}
+#game-detail{position:absolute;inset:0;background:#e2ded8;touch-action:pan-y pinch-zoom}
+nav{transition:translate 300ms ease-out}
+nav[data-scroll-hidden]{translate:0 calc(-100% - 2.2svh)}
+#site-footer{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(64px,14svh,150px);min-height:100svh;padding:clamp(88px,40svh,440px) 3.6vw 3vw;background:#f6f5f4}
+.footer-directory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;font-size:clamp(16px,1.25vw,23px);line-height:1.3}
+.footer-directory button{display:flex;align-items:center;width:fit-content;max-width:100%;min-height:36px;border:0;background:transparent;padding:0}
+.footer-directory button svg{height:1.6em;width:auto;max-width:100%}
+.footer-directory small{grid-column:4;justify-self:end;max-width:100%;margin-top:.25em;color:#000;font-size:.88em}
+.footer-directory small svg{height:1.6em;width:auto;max-width:100%}
+.footer-word{display:block;width:100%;height:auto;fill:#141311}
+@media(max-width:600px){
+ #game-landing{--game-lift:9svh}
+ #site-footer{padding:32svh 5vw 6vw}
+ .footer-directory{grid-template-columns:1fr 1fr;row-gap:28px}
+ .footer-directory button{min-height:44px}
+ .footer-directory small{grid-column:1/-1;justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){nav,#game-landing{transition:none}}
+main:is([data-view="resume"],[data-view="contact"]) #stage{opacity:0;pointer-events:none}
+.page{--page-headroom:clamp(66px,12svh,130px);--article-margin:clamp(28px,7svh,82px);position:absolute;inset:0;z-index:1;padding-top:var(--page-headroom);overflow:auto;overscroll-behavior:contain;visibility:hidden;opacity:0;transform:translateY(12px);transition:opacity 260ms ease,transform 320ms ease,visibility 0s 320ms}
+.page[data-open]{visibility:visible;opacity:1;transform:none;transition:opacity 420ms 100ms ease,transform 520ms 100ms cubic-bezier(.2,.7,.2,1),visibility 0s}
+.page article{max-width:760px;min-height:calc(100svh - var(--page-headroom) - 2 * var(--article-margin));margin:var(--article-margin) auto;padding:0 clamp(24px,5vw,64px) 38px}
+.page h2{font-size:clamp(44px,6.8vw,94px);line-height:1;letter-spacing:-.055em;font-weight:500;margin:0 0 .42em}
+.page p{font-size:clamp(19px,2.1vw,31px);line-height:1.45;letter-spacing:.01em;margin:0 0 .9em}
+.page a{color:inherit;text-underline-offset:.18em}
+.page dl{margin:0}.page dl div{padding:.95em 0;border-top:1px solid #c9c6bf}
+.page dt{font-weight:500;line-height:1.3;color:#55524c;margin-bottom:.28em}
+.page dd{margin:0;font-size:clamp(18px,1.75vw,24px);line-height:1.4;letter-spacing:.01em}
+#panel{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#disc-controls{--rack-size:100svh;position:absolute;left:50%;top:calc(50% + var(--rack-size)*.4055);transform:translate(-50%,-50%);width:min(calc(100% - 24px),calc(var(--rack-size)*.76));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;text-align:center;pointer-events:none}
+#disc-controls button{border:0;background:none;min-height:44px}
+#disc-title{grid-column:1;grid-row:1;min-width:0;width:100%;padding:0;display:grid;justify-content:center;align-items:center;pointer-events:auto;font-weight:500;font-size:clamp(32px,calc(var(--rack-size)*.1453),150px);letter-spacing:-.057em;line-height:.92}
+#disc-name{display:block;width:max-content;white-space:nowrap;transform:scale(var(--title-fit,1))}
+#disc-credits{grid-column:2;grid-row:1;display:grid;gap:0;margin:0;padding-inline:4px;font-size:clamp(15px,calc(var(--rack-size)*.0278),30px);line-height:1.36;letter-spacing:.01em;text-wrap:balance}
+#disc-credits dd{margin:0}
+.sr-only,.disc-step:not(:focus-visible){position:absolute;width:1px;height:1px;min-height:0!important;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+.disc-step:focus-visible{position:absolute;top:50%;transform:translateY(-50%);font-size:20px;padding:0 .5em;pointer-events:auto}
+#disc-prev:focus-visible{right:100%}#disc-next:focus-visible{left:100%}
+#status{font-size:clamp(22px,2.35vw,38px);letter-spacing:-.035em;white-space:nowrap}
+@media(max-width:991px){#disc-controls{--rack-size:min(100svh,51.27vw);width:min(calc(100% - 24px),max(440px,calc(var(--rack-size)*.76)))}}
+@media(max-aspect-ratio:1/1) and (max-width:991px){
+ #disc-controls{top:max(64svh,calc(50% + var(--rack-size)*.38 + 12px));transform:translateX(-50%);column-gap:10px}
+ #disc-title{font-size:clamp(38px,10vw,90px)}
+}
+@media(max-width:520px){#disc-prev:focus-visible{right:auto;left:0;top:100%;transform:none}#disc-next:focus-visible{left:auto;right:0;top:100%;transform:none}}
+#status{margin:0}
+button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-offset:3px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.nav-label,.page,.page[data-open],#stage{transition:none}}
+</style><link rel="stylesheet" href="lab.css?v=67"></head><body><main data-view="home">
+<div id="game-flow" tabindex="-1"><div id="game-track"><div id="game-landing"><div id="game-boundary" data-nav-surface="light"><div id="game-hero">
+<div id="stage" tabindex="0" role="region" aria-label="PlayStation. Drag in any direction to look around. Click the console or choose Games to open the lid."></div>
+<div id="disc-controls" role="group" aria-label="Game discs" hidden>
+  <button type="button" class="disc-step" id="disc-prev" aria-label="Previous disc">‹</button>
+  <button type="button" id="disc-title" aria-live="polite"><span id="disc-name"></span></button>
+  <dl id="disc-credits">
+    <div><dt class="sr-only">Year</dt><dd data-field="year"></dd></div>
+    <div><dt class="sr-only">Role</dt><dd data-field="role"></dd></div>
+    <div><dt class="sr-only">Genre</dt><dd data-field="genre"></dd></div>
+  </dl>
+  <button type="button" class="disc-step" id="disc-next" aria-label="Next disc">›</button>
+</div>
+</div></div></div><div id="game-detail" data-nav-surface="light" hidden></div></div>
+<footer id="site-footer" data-nav-surface="light" hidden>
+  <div class="footer-directory" role="navigation" aria-label="Footer">
+    <button type="button" data-view="home" aria-label="Home"><svg viewBox="0 0 125 32" width="125" height="32" aria-hidden="true"><use data-slot="foot-home"></use></svg></button>
+    <div>
+      <button type="button" data-view="games" aria-current="location" aria-label="Games"><svg viewBox="0 0 125 32" width="125" height="32" aria-hidden="true"><use data-slot="foot-games"></use></svg></button>
+      <button type="button" data-view="resume" aria-label="Résumé"><svg viewBox="0 0 125 32" width="125" height="32" aria-hidden="true"><use data-slot="foot-resume"></use></svg></button>
+      <button type="button" data-view="contact" aria-label="Contact"><svg viewBox="0 0 125 32" width="125" height="32" aria-hidden="true"><use data-slot="foot-contact"></use></svg></button>
+    </div>
+    <small><svg viewBox="0 0 212 32" width="212" height="32" role="img" aria-label="© 2026 Zanen Yan"><use href="assets/navigation.svg?v=33#copyright-year"></use><use x="65" data-slot="owner"></use></svg></small>
+  </div>
+  <svg class="footer-word" viewBox="0 0 1280 160" width="1280" height="160" role="img" aria-label="Zanen Yan"><use></use></svg>
+</footer></div>
+<nav aria-label="Portfolio">
+  <button class="nav-label" id="games" type="button" aria-label="Games">
+    <svg viewBox="0 0 72 32" width="72" height="32" preserveAspectRatio="xMinYMid meet" aria-hidden="true" focusable="false"><use data-slot="games" href="assets/navigation.svg?v=33#games-en"></use></svg>
+  </button>
+  <button class="nav-label" id="resume" type="button" aria-label="Résumé" aria-controls="resume-view">
+    <svg viewBox="0 0 120 32" width="120" height="32" aria-hidden="true" focusable="false"><use data-slot="resume" href="assets/navigation.svg?v=33#resume-en"></use></svg>
+  </button>
+  <button class="nav-label" id="contact" type="button" aria-label="Contact" aria-controls="contact-view">
+    <svg viewBox="0 0 120 32" width="120" height="32" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" focusable="false"><use data-slot="contact" href="assets/navigation.svg?v=33#contact-en"></use></svg>
+  </button>
+  <button id="home" type="button" hidden aria-label="Return to homepage" title="Return to homepage">
+    <svg viewBox="0 0 1280 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="assets/wordmarks.svg?v=33#en"></use></svg>
+  </button>
+</nav>
+<h1 aria-label="Zanen Yan"><svg viewBox="0 0 1280 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use id="word" href="assets/wordmarks.svg?v=33#en"></use></svg></h1>
+<section class="page" id="resume-view" aria-labelledby="resume-title" inert>
+  <article><h2 id="resume-title" tabindex="-1">Résumé</h2>
+    <dl><div><dt>Education</dt><dd>Digital Media Art<br>Kede College of Capital Normal University</dd></div>
+      <div><dt>Independent game design and development</dt><dd>NORTHCUT, The Hours Before, BORDER, L.A.B.</dd></div>
+      <div><dt>Tools</dt><dd>Unreal Engine and Unity</dd></div></dl>
+  </article>
+</section>
+<section class="page" id="contact-view" aria-labelledby="contact-title" inert>
+  <article><h2 id="contact-title" tabindex="-1">Contact</h2>
+    <p><a href="mailto:zanenyan@126.com">zanenyan@126.com</a></p>
+  </article>
+</section>
+<div id="panel" hidden><p id="status" role="status"></p></div>
+</main>
+<template id="project-lab">
+<article class="lab-story" aria-label="L.A.B. project" data-nav-surface="dark">
+  <div class="lab-opening"><div class="lab-opening-content">
+  <header class="lab-cover" data-nav-surface="busy-dark"><img class="lab-cover-photo" src="assets/lab/cover-2048.webp" srcset="assets/lab/cover-1152.webp 1152w, assets/lab/cover-2048.webp 2048w, assets/lab/cover-3200.webp 3200w" sizes="(max-width:820px) 162vw, 100vw" width="3840" height="2160" fetchpriority="high" alt="Blue faces Red across the glass, with a laser lighting the laboratory behind them."></header>
+  <section class="lab-premise lab-margin" aria-labelledby="lab-introduction">
+    <div class="lab-row"><div class="lab-label"><h2 class="lab-heading" id="lab-introduction"><span class="lab-type-text">Introduction</span><span class="lab-type-art" aria-hidden="true" style="--space:0.0000em"><svg aria-hidden="true" focusable="false" width="10.80992em" height="1em" viewBox="4.0000 0.0001 812.6990 75.1808"><use href="assets/lab/type/section-titles.svg?v=42#intro"/></svg></span></h2></div><div class="lab-copy"><p class="lab-intro-lead">L.A.B. is a single-player, third-person puzzle game in which you cooperate with another version of yourself.</p><p>Trapped in a lab, you can see your future self moving in reverse on the other side of a glass wall. You have to help each other through each obstacle from opposite sides of the glass.</p><p>After the turnstile, you take the place of the person you saw through the glass. You now cross the laser room under cover your earlier self helped provide. If either of you dies, both die.</p><div class="lab-links"><a href="https://youtu.be/4SUVeEP_H3Y" target="_blank" rel="noopener">Watch gameplay ↗</a><a href="https://zanenyan.itch.io/lab" target="_blank" rel="noopener">Play the demo ↗</a></div></div></div>
+  </section>
+  <div class="lab-index lab-margin" role="navigation" aria-label="L.A.B. sections"><button type="button" aria-controls="lab-inspiration">Inspiration</button><button type="button" aria-controls="lab-world">World Background</button><button type="button" aria-controls="lab-target">Target Experience</button><button type="button" aria-controls="lab-level">Level Design / Game Flow</button><button type="button" aria-controls="lab-art">Art</button><button type="button" aria-controls="lab-display">Display</button><button type="button" aria-controls="lab-replay">Action Replay System</button><button type="button" aria-controls="lab-data">Visualizing the Replay Data</button><button type="button" aria-controls="lab-process">Process</button></div>
+  </div></div>
+
+  <section class="lab-section lab-margin" aria-labelledby="lab-inspiration">
+    <div class="lab-row lab-film">
+      <header class="lab-label"><h3 class="lab-heading" id="lab-inspiration" tabindex="-1"><span class="lab-type-text">Inspiration</span><span class="lab-type-art" aria-hidden="true" style="--space:0.0000em"><svg aria-hidden="true" focusable="false" width="8.83921em" height="1em" viewBox="0.0000 -0.0000 664.9910 75.2319"><use href="assets/lab/type/section-titles.svg?v=42#inspiration"/></svg></span></h3><h4>Tenet</h4></header>
+      <div class="lab-film-stills">
+        <figure><img loading="lazy" decoding="async" src="assets/lab/tallinn.webp" width="1500" height="681" alt="A glass partition separates the red and blue sides of the Tallinn turnstile."><figcaption>Tenet (2020) / Tallinn Turnstile</figcaption></figure>
+        <figure><img loading="lazy" decoding="async" src="assets/lab/oslo-freeport-fight.jpg" width="1280" height="720" alt="The masked fighter grapples with the Protagonist in the Oslo Freeport corridor.">
+          <figcaption><a href="https://www.youtube.com/watch?v=KXp1VztrNHs" target="_blank" rel="noopener" aria-label="Tenet (2020) / Oslo Freeport fight — watch the scene analysis on YouTube">Tenet (2020) / Oslo Freeport fight</a></figcaption>
+        </figure>
+      </div>
+      <div class="lab-copy">
+        <p class="lab-film-emphasis">Two scenes in Christopher Nolan’s Tenet shaped L.A.B.</p>
+        <p>In the Tallinn interrogation, a glass wall keeps the Protagonist and Sator in the same frame as they move through time in opposite directions. In L.A.B., you and your counterpart start at the same end of parallel corridors and advance toward the same exit. You run facing forward. Across the glass, your counterpart faces back toward the start, their footsteps playing in reverse even as they draw closer to the exit. You can be safe on your side and still lose them. In the Oslo Freeport fight, the Protagonist reacts to a masked stranger. Only when he returns to the encounter from the other direction does he realize he was the stranger and understand those unfamiliar movements. In L.A.B., that recognition comes after the turnstile. You first play in blue, watching your future self in red.</p>
+        <p class="lab-film-emphasis">When you emerge in red and look across the glass, the figure moving in reverse is the blue-clad person you just played.</p>
+        <p>You remember what it felt like to depend on someone over there. Now you have to recognize when your past self needs you.</p>
+      </div>
+    </div>
+    <div class="lab-game-references">
+      <section><img loading="lazy" decoding="async" src="assets/lab/ibb.webp" srcset="assets/lab/ibb.webp 640w, assets/lab/ibb-1920.webp 1920w" sizes="(max-width:570px) min(75vw, 380px), (max-width:820px) 35vw, min(20vw, 380px)" width="640" height="360" alt="A shared platform in Ibb &amp; Obb."><h4>Ibb &amp; Obb</h4><p>Seeing both characters on opposite sides of one platform inspired me to keep both figures in frame, so you can judge your next move by watching the person across the glass.</p></section>
+      <section><img loading="lazy" decoding="async" src="assets/lab/past-within.webp" srcset="assets/lab/past-within.webp 640w, assets/lab/past-within-1920.webp 1920w" sizes="(max-width:570px) min(75vw, 380px), (max-width:820px) 35vw, min(20vw, 380px)" width="640" height="360" alt="Two views of a puzzle in The Past Within."><h4>The Past Within</h4><p>Its two players see different parts of the same puzzle; in L.A.B., you play both roles in turn, first moving cover for your counterpart, then judging when to step out from behind it yourself.</p></section>
+    </div>
+  </section>
+  <section class="lab-world lab-section" aria-labelledby="lab-world">
+    <header class="world-opening world-copy">
+      <h3 class="lab-heading" id="lab-world" tabindex="-1"><span class="lab-type-text">World Background</span><span class="lab-type-art" aria-hidden="true" style="--space:0.5878em"><svg aria-hidden="true" focusable="false" width="5.18103em" height="1em" viewBox="0.0000 -0.0001 395.8610 76.4059"><use href="assets/lab/type/section-titles.svg?v=42#world"/></svg><svg aria-hidden="true" focusable="false" width="9.69945em" height="1em" viewBox="440.7750 -0.0001 741.0950 76.4059"><use href="assets/lab/type/section-titles.svg?v=42#world"/></svg></span></h3>
+      <p>You’ve been set up. When you come to, you’re trapped in a laboratory built to connect different moments in your own life. Through the glass, you can see parts of the facility you cannot reach from your side. The lab offers a way to reach someone who can help: <strong>the Reciprocal Link Protocol.</strong></p>
+      <p><strong>Your future self helps you escape on one condition: you must return to help your past self.</strong> You enter the turnstile in blue and emerge in red, taking your future self’s place on the other side of the glass.</p>
+    </header>
+    <lab-protocol class="protocol">
+      <figure class="protocol-art" aria-label="Reciprocal Link Protocol">
+        <div class="screen">
+          <img class="rest" src="assets/lab/protocol/BeforeNormal.png" alt="Before the turnstile. Both selves are linked." width="882" height="431">
+          <div class="motion" aria-hidden="true" hidden>
+            <div class="ring"><img class="part" data-part="ringLit" src="assets/lab/protocol/ringLit.png" alt=""><img class="part" data-part="ringDim" src="assets/lab/protocol/ringDim.png" alt=""></div>
+            <div class="traveler" data-color="blue"><img class="part" data-part="blueLit" src="assets/lab/protocol/blueLit.png" alt=""><img class="part" data-part="blueDim" src="assets/lab/protocol/blueDim.png" alt=""></div>
+            <div class="traveler" data-color="red"><img class="part" data-part="redLit" src="assets/lab/protocol/redLit.png" alt=""><img class="part" data-part="redDim" src="assets/lab/protocol/redDim.png" alt=""></div>
+            <img class="part" data-part="letters" src="assets/lab/protocol/letters.png" alt=""><img class="part" data-part="error" src="assets/lab/protocol/error.png" alt="">
+          </div>
+        </div>
+        <figcaption class="protocol-label"><img src="assets/lab/protocol/captionActive.png" alt="Link active" width="1028" height="45"></figcaption>
+      </figure>
+      <div class="protocol-controls">
+        <div class="protocol-strip phase-strip" role="group" aria-label="Turnstile phase">
+          <button type="button" data-phase="Before" aria-label="Before the turnstile" aria-pressed="true">Before</button>
+          <button type="button" data-phase="After" aria-label="After the turnstile" aria-pressed="false">After</button>
+        </div>
+        <div class="protocol-strip condition-strip" role="group" aria-label="Link condition">
+          <button type="button" data-state="Normal" aria-pressed="true">Link active</button>
+          <button type="button" data-state="Self" aria-pressed="false">You die</button>
+          <button type="button" data-state="Other" aria-pressed="false">Counterpart dies</button>
+        </div>
+      </div>
+    </lab-protocol>
+    <div class="closing world-copy">
+      <p class="rule"><strong>If either self dies, both die.</strong></p>
+      <p>When you leave, your past self takes your place. There’s always a version of you waiting on the other side of the glass. For each of you, escape happens only once. For the lab, that moment repeats forever.</p>
+    </div>
+  </section>
+  <section class="lab-section lab-margin" aria-labelledby="lab-target">
+    <div class="lab-row"><div class="lab-label"><h3 class="lab-heading" id="lab-target" tabindex="-1"><span class="lab-type-text">Target Experience</span><span class="lab-type-art" aria-hidden="true" style="--space:0.5901em"><svg aria-hidden="true" focusable="false" width="5.60148em" height="1em" viewBox="0.0000 -0.0000 426.8420 76.2017"><use href="assets/lab/type/section-titles.svg?v=42#target"/></svg><svg aria-hidden="true" focusable="false" width="8.64433em" height="1em" viewBox="471.8070 -0.0000 658.7130 76.2017"><use href="assets/lab/type/section-titles.svg?v=42#target"/></svg></span></h3></div><div class="lab-copy"><p>At first, I want the player to look through the glass and think, “That person can get me out.” Later, I want them to look back through the same glass and remember what it felt like to be the one waiting for help. The moment I’m designing toward is seeing your earlier self and realizing that the person you depended on was once just as desperate to leave as you are now.</p></div></div>
+  </section>
+
+  <section class="lab-section lab-margin lab-level" aria-labelledby="lab-level">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="route-node-01" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#8dd9ff" stroke-width="1.2"/><text class="node-number">01</text></symbol><symbol id="route-node-02" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#8dd9ff" stroke-width="1.2"/><text class="node-number">02</text></symbol><symbol id="route-node-03" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#8dd9ff" stroke-width="1.2"/><text class="node-number">03</text></symbol><symbol id="route-node-04" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#8dd9ff" stroke-width="1.2"/><text class="node-number">04</text></symbol><symbol id="route-node-05" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#ff979e" stroke-width="1.2"/><text class="node-number">05</text></symbol><symbol id="route-node-06" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#ff979e" stroke-width="1.2"/><text class="node-number">06</text></symbol><symbol id="route-node-07" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#ff979e" stroke-width="1.2"/><text class="node-number">07</text></symbol><symbol id="route-node-08" viewBox="-8 -8 16 16"><circle r="6.7" fill="#101321" stroke="#ff979e" stroke-width="1.2"/><text class="node-number">08</text></symbol></defs></svg>
+  <lab-route class="route-sequence" data-step="0">
+    <div class="route-pin">
+      <h3 class="lab-heading" id="lab-level" tabindex="-1"><span class="lab-type-text">Level Design / Game Flow</span><span class="lab-type-art" aria-hidden="true" style="--space:0.4615em"><svg aria-hidden="true" focusable="false" width="3.43554em" height="1em" viewBox="0.0000 0.0001 334.5630 97.3830"><use href="assets/lab/type/section-titles.svg?v=42#level"/></svg><svg aria-hidden="true" focusable="false" width="3.97118em" height="1em" viewBox="379.5280 0.0001 386.7250 97.3830"><use href="assets/lab/type/section-titles.svg?v=42#level"/></svg><svg aria-hidden="true" focusable="false" width="0.63312em" height="1em" viewBox="811.2190 0.0001 61.6550 97.3830"><use href="assets/lab/type/section-titles.svg?v=42#level"/></svg><svg aria-hidden="true" focusable="false" width="3.18239em" height="1em" viewBox="917.7890 0.0001 309.9110 97.3830"><use href="assets/lab/type/section-titles.svg?v=42#level"/></svg><svg aria-hidden="true" focusable="false" width="3.15148em" height="1em" viewBox="1272.6100 0.0001 306.9000 97.3830"><use href="assets/lab/type/section-titles.svg?v=42#level"/></svg></span></h3>
+      <div class="route-comparison">
+        <div class="figure-stack"><figure class="route-figure" data-route="perceived">
+      <figcaption><h4>Perceived Route</h4><p>The player believes they are returning on the other side of the glass.</p></figcaption>
+      <a class="route-image" href="assets/lab/perceived-annotated.webp" target="_blank" rel="noopener" aria-label="Enlarge annotated perceived route">
+      <svg viewBox="12 0 934 184" role="img" aria-labelledby="perceived-title perceived-description">
+        <title id="perceived-title">Perceived Route</title><desc id="perceived-description">One laboratory with an apparent return route through the same space. 01 Start in Blue, 02 Open the Way, 03 Move the Shield, 04 Enter the Turnstile, 05 Take Control in Red, 06 Recognize Your Past Self, 07 Cross Under Cover, 08 Escape the Lab.</desc>
+        <defs><marker id="perceived-exit" viewBox="0 0 8 8" refX="7" refY="4" orient="auto"
+          markerUnits="userSpaceOnUse" markerWidth="12.71" markerHeight="12.71">
+          <polygon points="0,0 8,4 0,8" fill="#ff979e"/></marker></defs>
+        <g transform="translate(0 0)">
+        <image href="assets/lab/perceived.webp" width="950" height="197.5"/>
+        <g transform="translate(14.73 4.6) scale(0.55071)">
+          <path class="blue" d="M81 198 H780 L864 161"/><path class="red" d="M864 161 L805 139 H634 V62 H512 V139 H23" marker-end="url(#perceived-exit)"/>
+        </g><g transform="translate(59.34 113.64)"><use href="#route-node-01" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Start in Blue</text></g><g transform="translate(168.93 113.64)"><use href="#route-node-02" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Open the Way</text></g><g transform="translate(313.21 113.64)"><use href="#route-node-03" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Move the Shield</text></g><g transform="translate(418.40 113.64)"><use href="#route-node-04" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Enter the Turnstile</text></g><g transform="translate(490.54 93.26)"><use href="#route-node-05" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="8" y="-12" text-anchor="start">Take Control in Red</text></g><g transform="translate(426.11 81.15)"><use href="#route-node-06" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="-12" text-anchor="middle">Recognize Your Past Self</text></g><g transform="translate(330.84 38.74)"><use href="#route-node-07" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="-12" text-anchor="middle">Cross Under Cover</text></g><g transform="translate(53.28 81.15)"><use href="#route-node-08" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="-12" text-anchor="middle">Escape the Lab</text></g></g>
+      </svg>
+      </a>
+    </figure>
+<figure class="route-figure" data-route="built">
+      <figcaption><h4>Actual Route</h4><p>Two labs share one turnstile. The player continues into Lab 02.</p></figcaption>
+      <a class="route-image" href="assets/lab/built-annotated.webp" target="_blank" rel="noopener" aria-label="Enlarge annotated actual route">
+      <svg viewBox="12 0 934 184" role="img" aria-labelledby="built-title built-description">
+        <title id="built-title">Actual Route</title><desc id="built-description">Lab 01 and Lab 02 extend in opposite directions from one turnstile. 01 Start in Blue, 02 Open the Way, 03 Move the Shield, 04 Enter the Turnstile, 05 Take Control in Red, 06 Enter Lab 02, 07 Cross Under Cover, 08 Escape Lab 02.</desc>
+        <defs><marker id="built-exit" viewBox="0 0 8 8" refX="7" refY="4" orient="auto"
+          markerUnits="userSpaceOnUse" markerWidth="7.11" markerHeight="7.11">
+          <polygon points="0,0 8,4 0,8" fill="#ff979e"/></marker></defs>
+        <g transform="translate(2.5 .5)">
+        <image href="assets/lab/built.webp" width="950" height="197.5"/>
+        <g transform="translate(9.5 17.9) scale(0.98503)">
+          <path class="blue" d="M42 99 H438 L485 86"/><path class="red" d="M485 86 L519 99 H610 V139 H674 V99 H937" marker-end="url(#built-exit)"/>
+        </g><g transform="translate(50.87 115.42)"><use href="#route-node-01" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Start in Blue</text></g><g transform="translate(159.22 115.42)"><use href="#route-node-02" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Open the Way</text></g><g transform="translate(309.93 115.42)"><use href="#route-node-03" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Move the Shield</text></g><g transform="translate(418.29 115.42)"><use href="#route-node-04" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Enter the Turnstile</text></g><g transform="translate(487.24 102.61)"><use href="#route-node-05" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="-12" text-anchor="middle">Take Control in Red</text></g><g transform="translate(550.28 115.42)"><use href="#route-node-06" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Enter Lab 02</text></g><g transform="translate(637.95 154.82)"><use href="#route-node-07" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Cross Under Cover</text></g><g transform="translate(901.94 115.42)"><use href="#route-node-08" x="-8" y="-8" width="16" height="16"/><text class="stop-name" x="0" y="18" text-anchor="middle">Escape Lab 02</text></g><g class="lab-ids"><text x="28" y="54">Lab 01</text><text x="811" y="54">Lab 02</text></g></g>
+      </svg>
+      </a>
+    </figure></div>
+        <div class="lab-route-notes">
+      <div class="lab-row"><div class="lab-label"><svg class="note-node" viewBox="0 0 16 16" role="img" aria-label="Node 03"><title>03</title><use href="#route-node-03" width="16" height="16"/></svg></div><div class="lab-copy"><p>Steer the shield from the console. Keep it between the laser and your counterpart.</p></div></div>
+      <div class="lab-row"><div class="lab-label"><svg class="note-node" viewBox="0 0 16 16" role="img" aria-label="Node 05"><title>05</title><use href="#route-node-05" width="16" height="16"/></svg></div><div class="lab-copy"><p>Inside the turnstile, the light flares. As it fades, you take control of the figure in red.</p></div></div>
+      <div class="lab-row"><div class="lab-label"><svg class="note-node" viewBox="0 0 16 16" role="img" aria-label="Node 06"><title>06</title><use href="#route-node-06" width="16" height="16"/></svg></div><div class="lab-copy"><p>You are now the future self you saw through the glass. From this side, that moment is the present.</p></div></div>
+      <div class="lab-row"><div class="lab-label"><svg class="note-node" viewBox="0 0 16 16" role="img" aria-label="Node 07"><title>07</title><use href="#route-node-07" width="16" height="16"/></svg></div><div class="lab-copy"><p>Now you’re the one crossing. Watch the shield and time your move into cover.</p></div></div>
+    </div>
+    
+      </div>
+    </div>
+  </lab-route>
+  
+    <div class="lab-row"><div class="lab-label"><h4>Before the Turnstile</h4><img loading="lazy" decoding="async" src="assets/lab/blue-console.webp?v=3" width="976" height="549" alt="Blue at the shield console before the turnstile. The HUD shows blue on the left and red on the right."></div><div class="lab-copy"><p>You control the figure in blue. Across the glass, your future self moves in reverse. From your perspective, they have already crossed the turnstile and come back to help you. You have yet to play their part, so the red figure follows a scripted route. To move forward, you watch each other through the glass and time your actions around the help each of you needs.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>After the Turnstile</h4><img loading="lazy" decoding="async" src="assets/lab/red-walkway.webp" width="1024" height="576" alt="Red on the exposed walkway."></div><div class="lab-copy"><p>You take control of the figure in red. Looking back through the glass, you see your past self in blue, going through the rooms you just crossed. Because you have already lived that part, the game draws on your first pass to guide blue’s replay. You can recognize the route you took and roughly when you offered help. Now you are the one receiving it, and you decide when to move.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>Design Rationale</h4></div><div class="lab-copy"><p>Early in development, I wanted players to cross the turnstile and experience the cooperation they had just witnessed from the other side of the glass. When I worked through the laser room, my first question was where the shield should start. If blue moves it from left to right to guide red across, strict reversal means it must start on the right during the second pass. Blue can see its entire path from the console. Red has a different view from the doorway. If the shield only comes into view as it passes the entrance, the chance to move may already be gone.</p>
+<p>A harder problem emerged as I worked through the timing. On the first pass, blue needs to see red step into cover and cross safely to know that moving the shield helped. On the second pass, that step is the player’s decision. Standing in the doorway, with the laser sweeping toward you, waiting half a second makes sense. But if you saw red step out immediately the first time, that pause contradicts what you witnessed. The more precisely the two crossings must match, the more reason players have to memorize when red moved. The laser in front of them barely matters anymore.</p>
+<p>I therefore connected two oppositely oriented labs to a single turnstile. Familiar landmarks appear in reverse order, and players recognize the laser room they saw through the glass. Building red’s side separately let me design the crossing from the doorway. I could choose where the shield first comes into view, how far it is to cover, and how much time remains to move once the player sees the opening. The replay preserves blue’s broad route and the approximate timing of their support, so players recognize the help coming from their past self. Whether to step out immediately or wait that extra half-second is up to the player in the doorway.</p></div></div>
+  
+</section>
+
+  <section class="lab-section lab-margin lab-art" aria-labelledby="lab-art">
+    <div class="lab-row lab-art-characters">
+      <div class="lab-label">
+        <h3 class="lab-heading" id="lab-art" tabindex="-1"><span class="lab-type-text">Art</span><span class="lab-type-art" aria-hidden="true" style="--space:0.0000em"><svg aria-hidden="true" focusable="false" width="2.98419em" height="1em" viewBox="0.0000 -0.0000 221.4600 74.2111"><use href="assets/lab/type/section-titles.svg?v=42#art"/></svg></span></h3>
+      </div>
+      <div class="lab-copy">
+        <h4>Characters</h4>
+        <p>Time runs forward for Blue and backward for Red. Both move toward the same exit. From Blue’s side of the glass, Red faces the starting point and appears to run backward toward the exit. After the turnstile, you take control of Red. Now it’s your past self who appears to move in reverse across the glass.</p>
+      </div>
+      <lab-runners class="lab-character-loop" data-phase="before">
+        <div class="runner-window" data-atlas="assets/lab/character-strides.webp">
+          <figure class="runner-person runner-blue">
+            <div class="runner-crop" role="img" aria-label="Blue faces the exit."><div class="runner-pose"></div></div>
+            <figcaption><span class="sr-only">Blue: </span><span data-direction>Forward in Time</span></figcaption>
+          </figure>
+          <figure class="runner-person runner-red">
+            <div class="runner-crop" role="img" aria-label="Red faces the starting point."><div class="runner-pose"></div></div>
+            <figcaption><span class="sr-only">Red: </span><span data-direction>Backward in Time</span></figcaption>
+          </figure>
+          <div class="runner-arrow" role="img" aria-label="Both move toward the upper right."></div>
+        </div>
+        <div class="protocol-strip runner-controls" role="group" aria-label="Character playback phase">
+          <button type="button" data-phase="before" aria-pressed="true">Before the Turnstile</button>
+          <button type="button" data-phase="after" aria-pressed="false">After the Turnstile</button>
+        </div>
+      </lab-runners>
+    </div>
+    <lab-scene-gallery role="region" aria-labelledby="lab-scene-art">
+      <h4 id="lab-scene-art">Scene Art</h4>
+      <div class="scene-view">
+        <div class="scene-slides" id="lab-scene-slides">
+          <figure class="scene-slide">
+            <a class="lab-zoom" href="assets/lab/glass-divide.webp" target="_blank" rel="noopener" aria-label="Enlarge The Glass Divide" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/glass-divide.webp" width="2000" height="1125" alt="Red walkway and blue control corridor on opposite sides of the glass.">
+            </a>
+            <figcaption>
+              <h5>The Glass Divide</h5>
+              <p>Warm light picks out the grated walkway on one side of the glass. Cool ceiling strips trace the control corridor on the other.</p>
+              <p>In The Glass Divide, both doors are visible at the far end.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/approach-door.webp" target="_blank" rel="noopener" aria-label="Enlarge Turnstile Approach" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/approach-door.webp" width="768" height="432" alt="Door view of the turnstile approach.">
+            </a>
+            <figcaption>
+              <h5>Turnstile Approach</h5>
+              <p>Through the two small windows in the door, you can already see the red and blue of the lab beyond.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/laser-chamber.webp" target="_blank" rel="noopener" aria-label="Enlarge Laser Chamber" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/laser-chamber.webp" width="956" height="538" alt="The laser emitter beside the red walkway.">
+            </a>
+            <figcaption>
+              <h5>Laser Chamber</h5>
+              <p>The emitter sits just below the grated walkway. Its white-hot core stands out against the red light that fills the room.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/approach-hall.webp" target="_blank" rel="noopener" aria-label="Enlarge Turnstile Approach" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/approach-hall.webp" width="956" height="538" alt="Reactor view through the arched entrance.">
+            </a>
+            <figcaption>
+              <h5>Turnstile Approach</h5>
+              <p>From the dark doorway, the pale floor lights lead into the circular hall. The open dome frames the moon above it.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/terminal-hall.webp" target="_blank" rel="noopener" aria-label="Enlarge Terminal Hall" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/terminal-hall.webp" width="956" height="538" alt="The illuminated reactor and control desks in the round hall.">
+            </a>
+            <figcaption>
+              <h5>Terminal Hall</h5>
+              <p>The consoles face inward. From the edge of the hall you can see across the desks to the bright reactor at the center.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/doorway.webp" target="_blank" rel="noopener" aria-label="Enlarge Doorway" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/doorway.webp" width="956" height="538" alt="A white corridor with a doorway at the far end.">
+            </a>
+            <figcaption>
+              <h5>Doorway</h5>
+              <p>Ceiling lights run the length of the white corridor. Through the openings on the right, a second passage is lit in amber.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/console-station.webp" target="_blank" rel="noopener" aria-label="Enlarge Console Station" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/console-station.webp" width="768" height="432" alt="The control screen beside the glass.">
+            </a>
+            <figcaption>
+              <h5>Console Station</h5>
+              <p>The display stands directly in front of the glass. The red walkway is still in view on either side of the screen.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/shield-track.webp" target="_blank" rel="noopener" aria-label="Enlarge Shield Track" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/shield-track.webp" width="768" height="432" alt="Railings along the exposed walkway beside the shield track.">
+            </a>
+            <figcaption>
+              <h5>Shield Track</h5>
+              <p>From the walkway below, the rails narrow the view, drawing attention to the next stretch of exposed floor.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/chamber-interior.webp" target="_blank" rel="noopener" aria-label="Enlarge Chamber Interior" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/chamber-interior.webp" width="768" height="432" alt="Cyan floor markings inside the chamber.">
+            </a>
+            <figcaption>
+              <h5>Chamber Interior</h5>
+              <p>Short strips of light trace the edge of the circular platform. The grating continues inside the ring.</p>
+            </figcaption>
+          </figure>
+          <figure class="scene-slide" inert>
+            <a class="lab-zoom" href="assets/lab/exit-threshold.webp" target="_blank" rel="noopener" aria-label="Enlarge Exit Threshold" data-nav-surface="busy-dark">
+              <img loading="lazy" decoding="async" src="assets/lab/exit-threshold.webp" width="768" height="432" alt="The translucent structure at the center of the exit platform.">
+            </a>
+            <figcaption>
+              <h5>Exit Threshold</h5>
+              <p>A pale, translucent structure rises from the marked circle. You can see the outline of the wall panels through it.</p>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="scene-arrows">
+          <button type="button" class="scene-prev" aria-label="Previous scene" aria-controls="lab-scene-slides"></button>
+          <button type="button" class="scene-next" aria-label="Next scene" aria-controls="lab-scene-slides"></button>
+        </div>
+      </div>
+      <div class="scene-thumbs" role="group" aria-label="Choose a scene"></div>
+      <span class="sr-only" role="status"></span>
+    </lab-scene-gallery>
+    <lab-asset-rail role="region" aria-labelledby="lab-environment">
+      <h4 id="lab-environment">Environment Assets</h4>
+      <div class="asset-carousel">
+        <div class="lab-props" id="environment-props">
+          <figure><img decoding="async" src="assets/lab/shield-console.webp" width="332" height="412" alt="Shield Console"><figcaption>Shield Console</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/mobile-shield.webp" width="500" height="288" alt="Mobile Shield"><figcaption>Mobile Shield</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/laser-emitter.webp" width="500" height="373" alt="Laser Emitter"><figcaption>Laser Emitter</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/passage-door.webp" width="500" height="382" alt="Passage Door"><figcaption>Passage Door</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/observation-window.webp" width="489" height="412" alt="Observation Window"><figcaption>Observation Window</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/service-catwalk.webp" width="500" height="387" alt="Service Catwalk"><figcaption>Service Catwalk</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/chamber-scanner.webp" width="500" height="400" alt="Chamber Scanner"><figcaption>Chamber Scanner</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/ceiling-light.webp" width="500" height="254" alt="Ceiling Light"><figcaption>Ceiling Light</figcaption></figure>
+          <figure><img decoding="async" src="assets/lab/terminal-reactor.webp" width="500" height="401" alt="Terminal Reactor"><figcaption>Terminal Reactor</figcaption></figure>
+        </div>
+        <div class="scene-arrows">
+          <button type="button" class="scene-prev" aria-label="Previous asset" aria-controls="environment-props"></button>
+          <button type="button" class="scene-next" aria-label="Next asset" aria-controls="environment-props"></button>
+        </div>
+        <span class="sr-only" role="status"></span>
+      </div>
+    </lab-asset-rail>
+  </section>
+
+  <section class="lab-section lab-margin" aria-labelledby="lab-display">
+    <div class="lab-row"><div class="lab-label"><h3 class="lab-heading" id="lab-display" tabindex="-1"><span class="lab-type-text">Display</span><span class="lab-type-art" aria-hidden="true" style="--space:0.0000em"><svg aria-hidden="true" focusable="false" width="5.92402em" height="1em" viewBox="0.0000 0.0002 445.6750 75.2319"><use href="assets/lab/type/section-titles.svg?v=42#display"/></svg></span></h3><h4>Before the Turnstile</h4><h5>First Contact</h5><img loading="lazy" decoding="async" src="assets/lab/first-contact.webp" width="752" height="423" alt="The characters first see each other across the glass."></div><div class="lab-copy"><p>You enter the lab as blue. Through the glass, you see your future self moving in reverse. The two of you can reach different parts of the same room.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Clear the Laser Gate</h5><img loading="lazy" decoding="async" src="assets/lab/laser-gate.webp" width="1040" height="585" alt="The closed gate blocks the blue corridor."></div><div class="lab-copy"><p>A laser gate blocks your corridor. Before you can go any farther, red has to cross the laser room. From the console, move the shield between red and the sweeping beam. When red reaches safety, your gate opens and you can reach the turnstile.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Enter the Turnstile</h5><img loading="lazy" decoding="async" src="assets/lab/turnstile.webp" width="1152" height="648" alt="Blue inside the illuminated turnstile."></div><div class="lab-copy"><p>You step inside in blue. The chamber spins until the glass corridor disappears in white light. When you can see again, you’re wearing red.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>After the Turnstile</h4><h5>Recognize Your Past Self</h5><img loading="lazy" decoding="async" src="assets/lab/recognition.webp" width="720" height="405" alt="Red looks back at Blue through the glass."></div><div class="lab-copy"><p>Across the glass, you recognize the blue figure approaching the controls. A moment ago, you were standing at that console, looking across at this walkway.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Make the Crossing</h5><img loading="lazy" decoding="async" src="assets/lab/red-walkway.webp" width="1024" height="576" alt="Red approaches the laser on the walkway."></div><div class="lab-copy"><p>From the console, you could see the whole crossing. From the walkway, you have to judge when it’s safe to leave cover. Your past self brings the shield into position. You watch the beam and choose when to move.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Escape the Lab</h5><img loading="lazy" decoding="async" src="assets/lab/exit.webp" width="960" height="540" alt="Red reaches the exit."></div><div class="lab-copy"><p>The report confirms your extraction. Your past self is still inside.</p><figure><a class="lab-zoom" href="assets/lab/extracted.webp" target="_blank" rel="noopener" aria-label="Enlarge The extraction report."><img loading="lazy" decoding="async" src="assets/lab/extracted.webp" width="704" height="396" alt="The extraction report."></a><figcaption>Red reaches the exit.</figcaption></figure></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>If the Link Fails</h4></div><div class="lab-copy"><p>If either self dies, the other dies moments later. The report records who died first.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Counterpart Dies First</h5><img loading="lazy" decoding="async" src="assets/lab/counterpart-fails.webp" width="576" height="324" alt="Failure on the other side of the glass."></div><div class="lab-copy"><a class="lab-zoom" href="assets/lab/counterpart-report.webp" target="_blank" rel="noopener" aria-label="Enlarge Counterpart dies first: reciprocal link lost."><img loading="lazy" decoding="async" src="assets/lab/counterpart-report.webp" width="576" height="324" alt="Counterpart dies first: reciprocal link lost."></a></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Player Dies First</h5><img loading="lazy" decoding="async" src="assets/lab/player-fails.webp" width="576" height="324" alt="The player and counterpart after the failed link."></div><div class="lab-copy"><a class="lab-zoom" href="assets/lab/player-report.webp" target="_blank" rel="noopener" aria-label="Enlarge Player dies first: reciprocal link lost."><img loading="lazy" decoding="async" src="assets/lab/player-report.webp" width="576" height="324" alt="Player dies first: reciprocal link lost."></a></div></div>
+  </section>
+
+  <section class="lab-section lab-margin" aria-labelledby="lab-replay">
+    <div class="lab-row"><div class="lab-label"><h3 class="lab-heading" id="lab-replay" tabindex="-1"><span class="lab-type-text">Action Replay System</span><span class="lab-type-art" aria-hidden="true" style="--space:0.5974em"><svg aria-hidden="true" focusable="false" width="5.41859em" height="1em" viewBox="0.0000 0.0002 407.6510 75.2319"><use href="assets/lab/type/section-titles.svg?v=42#replay"/></svg><svg aria-hidden="true" focusable="false" width="5.48576em" height="1em" viewBox="452.6160 0.0002 412.7040 75.2319"><use href="assets/lab/type/section-titles.svg?v=42#replay"/></svg><svg aria-hidden="true" focusable="false" width="5.56034em" height="1em" viewBox="910.2350 0.0002 418.3150 75.2319"><use href="assets/lab/type/section-titles.svg?v=42#replay"/></svg></span></h3></div><div class="lab-copy"><p class="lab-context">Laser-room prototype</p><p>After crossing the turnstile, the player takes control of the red character and receives support through the protocol. Across the glass, the person helping them is their own past self. To create this shift in perspective, I designed an action replay system that records what the player did and when, then plays those actions back in reverse on the other side of the glass.</p>
+<p>To achieve this, I built the replay system in three steps: Record, Encode, and Replay.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>Record</h4><img loading="lazy" decoding="async" src="assets/lab/record.webp" width="964" height="542" alt="Blue’s recorded path in the laser room."></div><div class="lab-copy"><p>After movement updates, Unity reads the player’s position and facing, plus the barrier’s position. The recorder stores a pose every 0.05 seconds. Jump and console events carry their own timestamps.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>Encode</h4><a class="lab-zoom" href="assets/lab/tape.webp" target="_blank" rel="noopener" aria-label="Enlarge LaserRoomTape.cs: storage for frames, nodes and spans."><img loading="lazy" decoding="async" src="assets/lab/tape.webp" width="1356" height="222" alt="LaserRoomTape.cs: storage for frames, nodes and spans."></a></div><div class="lab-copy"><p>I store positions relative to the room and give actions their own timestamps. A console interaction can overlap a stationary interval, so the recording can distinguish standing still to operate the shield from simply waiting.</p>
+<p>Pose samples rebuild the route. Nodes mark where and when an action occurred. Spans keep its start and end times, so a stop and a console operation can overlap.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>Replay</h4><img loading="lazy" decoding="async" src="assets/lab/reverse.webp" width="964" height="542" alt="Blue’s movements replayed on the opposite side of the glass."></div><div class="lab-copy"><p>After both characters arrive, the tape reads backward. Unity interpolates between poses and rotates them 180° into the second lab. Across the glass, blue backs away while still facing the console.</p></div></div>
+  </section>
+
+  <section class="lab-section lab-margin" aria-labelledby="lab-data">
+    <div class="lab-row"><div class="lab-label"><h3 class="lab-heading" id="lab-data" tabindex="-1"><span class="lab-type-text">Visualizing the Replay Data</span><span class="lab-type-art" aria-hidden="true" style="--space:0.5819em"><svg aria-hidden="true" focusable="false" width="8.71579em" height="1em" viewBox="0.0000 0.0002 673.0550 77.2225"><use href="assets/lab/type/section-titles.svg?v=42#data"/></svg><svg aria-hidden="true" focusable="false" width="2.60278em" height="1em" viewBox="718.0210 0.0002 200.9930 77.2225"><use href="assets/lab/type/section-titles.svg?v=42#data"/></svg><svg aria-hidden="true" focusable="false" width="5.34432em" height="1em" viewBox="963.9280 0.0002 412.7020 77.2225"><use href="assets/lab/type/section-titles.svg?v=42#data"/></svg><svg aria-hidden="true" focusable="false" width="3.57033em" height="1em" viewBox="1421.5500 0.0002 275.7100 77.2225"><use href="assets/lab/type/section-titles.svg?v=42#data"/></svg></span></h3></div><div class="lab-copy"><p>During testing, I built a debug HUD to visualize and analyze how my replay system captured each run. I could watch the player move through the laser room and compare that movement with the recorded path, action markers, and timeline. This let me check where each action occurred, how long it lasted, and which actions overlapped. For example, at the console, the blue character stood still for 7.33 seconds and spent 6.44 of those seconds operating the barrier.</p></div></div>
+    <figure class="lab-trace"><a class="lab-zoom" href="assets/lab/replay-trace.webp" target="_blank" rel="noopener" aria-label="Enlarge Replay debug HUD with the position trace and stop, jump, and console timelines."><img loading="lazy" decoding="async" src="assets/lab/replay-trace.webp" width="2000" height="1038" alt="Replay debug HUD with the position trace and stop, jump, and console timelines."></a><figcaption><a href="assets/lab/replay-trace.webp" target="_blank" rel="noopener">Enlarge the trace ↗</a></figcaption></figure>
+    <div class="lab-row"><div class="lab-label"><h4>Encoding Actions and Duration</h4><h5>Console Operation</h5><a class="lab-zoom" href="assets/lab/console-code.webp" target="_blank" rel="noopener" aria-label="Enlarge Console operation start and end events."><img loading="lazy" decoding="async" src="assets/lab/console-code.webp" width="1500" height="320" alt="Console operation start and end events."></a></div><div class="lab-copy"><p>Acquire marks when and where control begins. Release closes the same interval. The HUD draws the interval from start to end, including time spent at the console before the barrier moves.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h5>Grounded Stop</h5><a class="lab-zoom" href="assets/lab/stop-code.webp" target="_blank" rel="noopener" aria-label="Enlarge Grounded-stop detection code."><img loading="lazy" decoding="async" src="assets/lab/stop-code.webp" width="1500" height="318" alt="Grounded-stop detection code."></a></div><div class="lab-copy"><p>Leaving the ground ends a stop. Once grounded movement stays below tolerance for 0.25 s, the recorder uses the first still sample as the start. The STOP bar therefore includes that first quarter-second.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4>Design Reflection</h4><h5>Can We Replay the Future?</h5></div><div class="lab-copy"><p>After the turnstile, players can see their own past actions across the glass because those actions have already been recorded. Before the turnstile, that same figure represents their future self. We cannot know in advance where a player will pause or when they will decide to cross, so the first half relies on a scripted performance. Only in the second half does the timing come from the player’s own run.</p>
+<p>For now, the most promising improvement I see is to refine the first-half performance, giving the character across the glass the small hesitations and pauses players might later recognize in themselves.</p></div></div>
+  </section>
+
+  <section class="lab-section lab-margin lab-process" aria-labelledby="lab-process">
+    <div class="lab-row"><div class="lab-label"><h3 class="lab-heading" id="lab-process" tabindex="-1"><span class="lab-type-text">Process</span><span class="lab-type-art" aria-hidden="true" style="--space:0.0000em"><svg aria-hidden="true" focusable="false" width="6.60695em" height="1em" viewBox="0.0000 0.0002 495.0300 74.9257"><use href="assets/lab/type/section-titles.svg?v=42#process"/></svg></span></h3><h4 class="lab-process-title" data-step="01">Level Design</h4></div><div class="lab-copy"><p class="lab-context">From a paper route to a playable space</p></div></div>
+    <div class="lab-build-map"><figure><a class="lab-zoom" href="assets/lab/route-sketch.webp" target="_blank" rel="noopener" aria-label="Enlarge Original Route Sketch"><img loading="lazy" decoding="async" src="assets/lab/route-sketch.webp" width="360" height="1608" alt="Original Route Sketch"></a><figcaption>Original Route Sketch</figcaption></figure><figure><a class="lab-zoom" href="assets/lab/room-plan.webp" target="_blank" rel="noopener" aria-label="Enlarge Unity / Overhead View of the Laser Room"><img loading="lazy" decoding="async" src="assets/lab/room-plan.webp" width="1440" height="810" alt="Unity / Overhead View of the Laser Room"></a><figcaption>Unity / Overhead View of the Laser Room</figcaption></figure></div>
+    <div class="lab-row"><div class="lab-label"><h5>The Glass Separates Two Jobs.</h5></div><div class="lab-copy"><p>The console stays on the blue corridor. Across the glass, red steps into the laser room and crosses under cover.</p></div></div>
+    <div class="lab-row"><div class="lab-label"><h4 class="lab-process-title" data-step="02">Asset Assembly</h4></div><div class="lab-copy"><p>Glass bays, rails and consoles define the two parallel paths.</p></div></div>
+    <div class="lab-three">
+<figure><a class="lab-zoom" href="assets/lab/module.webp" target="_blank" rel="noopener" aria-label="Enlarge Modules"><img loading="lazy" decoding="async" src="assets/lab/module.webp" width="512" height="270" alt="Modules"></a><figcaption>Modules</figcaption></figure>
+<figure><a class="lab-zoom" href="assets/lab/prefab.webp" target="_blank" rel="noopener" aria-label="Enlarge Prefabs"><img loading="lazy" decoding="async" src="assets/lab/prefab.webp" width="520" height="275" alt="Prefabs"></a><figcaption>Prefabs</figcaption></figure>
+<figure><a class="lab-zoom" href="assets/lab/corridor.webp" target="_blank" rel="noopener" aria-label="Enlarge Assembled Corridor"><img loading="lazy" decoding="async" src="assets/lab/corridor.webp" width="916" height="515" alt="Assembled Corridor"></a><figcaption>Assembled Corridor</figcaption></figure>
+</div>
+    <div class="lab-row"><div class="lab-label"><h4 class="lab-process-title" data-step="03">Gameplay Programming</h4></div><div class="lab-copy"><p>I implemented the gameplay systems in Unity using C#. Movement input steers the shield. Console mode switches control and camera.</p></div></div>
+    <div class="lab-three">
+<figure><a class="lab-zoom" href="assets/lab/early-prototype.webp" target="_blank" rel="noopener" aria-label="Enlarge Early Prototype"><img loading="lazy" decoding="async" src="assets/lab/early-prototype.webp" width="518" height="273" alt="Early Prototype"></a><figcaption>Early Prototype</figcaption></figure>
+<figure><a class="lab-zoom" href="assets/lab/shield-mover.webp" target="_blank" rel="noopener" aria-label="Enlarge ShieldMover.cs"><img loading="lazy" decoding="async" src="assets/lab/shield-mover.webp" width="874" height="512" alt="ShieldMover.cs"></a><figcaption>ShieldMover.cs</figcaption></figure>
+<figure><a class="lab-zoom" href="assets/lab/shield-control.webp" target="_blank" rel="noopener" aria-label="Enlarge ShieldControlMode.cs"><img loading="lazy" decoding="async" src="assets/lab/shield-control.webp" width="880" height="516" alt="ShieldControlMode.cs"></a><figcaption>ShieldControlMode.cs</figcaption></figure>
+</div>
+    <div class="lab-row"><div class="lab-label"><h4 class="lab-process-title" data-step="04">UI Development</h4></div><div class="lab-copy"><p>When the counterpart dies first, the HUD switches to ERROR. The Inspector shows the active texture, BeforeOther.</p></div></div>
+    <div class="lab-pair">
+<figure><a class="lab-zoom" href="assets/lab/hud.webp" target="_blank" rel="noopener" aria-label="Enlarge Game View / Active Link"><img loading="lazy" decoding="async" src="assets/lab/hud.webp" width="1054" height="576" alt="Game View / Active Link"></a><figcaption>Game View / Active Link</figcaption></figure>
+<figure><a class="lab-zoom" href="assets/lab/inspector.webp" target="_blank" rel="noopener" aria-label="Enlarge Inspector / Partner Lost"><img loading="lazy" decoding="async" src="assets/lab/inspector.webp" width="644" height="576" alt="Inspector / Partner Lost"></a><figcaption>Inspector / Partner Lost</figcaption></figure>
+</div>
+    <div class="lab-row"><div class="lab-label"><h4 class="lab-process-title" data-step="05">Playtesting</h4></div><div class="lab-copy"><div class="lab-pair">
+<figure><a class="lab-zoom" href="assets/lab/early-test.webp" target="_blank" rel="noopener" aria-label="Enlarge Early Playtests"><img loading="lazy" decoding="async" src="assets/lab/early-test.webp" width="614" height="330" alt="Early Playtests"></a><figcaption>Early Playtests</figcaption></figure>
+<figure><a class="lab-zoom" href="assets/lab/shield-test.webp" target="_blank" rel="noopener" aria-label="Enlarge Red Crosses as the Moving Shield Blocks the Laser."><img loading="lazy" decoding="async" src="assets/lab/shield-test.webp" width="1212" height="682" alt="Red Crosses as the Moving Shield Blocks the Laser."></a><figcaption>Red Crosses as the Moving Shield Blocks the Laser.</figcaption></figure>
+</div></div></div>
+  </section>
+</article>
+</template>
+<script src="lab-runners.js?v=2"></script>
+<script src="lab-scene-gallery.js?v=1"></script>
+<script src="lab-asset-rail.js?v=1"></script>
+<script src="assets/three.min.js"></script><script src="disc-well.js?v=13.0"></script><script src="hardware.js?v=26"></script><script src="studio.js?v=26"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=37"></script><script src="a24-dissolve.js?v=38"></script><script src="lab-protocol.js"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=40"></script><script src="games.js?v=29"></script><script src="optical-disc.js?v=23"></script><script src="disc-gallery.js?v=38"></script><script src="scene.js?v=37"></script></body></html>
+

@@ -1,0 +1,252 @@
+const cameraView = {x:0,y:0};
+
+let paint=()=>{},hitConsole=()=>{};
+function setup(castings,studio){
+ const T=THREE,renderer=new T.WebGLRenderer({antialias:true,alpha:false});
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,1,50000);
+ const bg=0xf6f5f4;scene.background=new T.Color(bg);
+ installStudio(T,renderer,scene,studio);
+ const floor=studioFloor(T,scene,studio);
+ let loadFrame=0;
+ function repaintAfterLoad(){
+  if(!loadFrame)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
+ }
+ const hw=buildHardware(T,scene,repaintAfterLoad,castings);
+ finishHardware(T,hw,studio);
+ const homeYaw=.39,homePitch=.55;
+ const right=new T.Vector3(Math.cos(homeYaw),0,-Math.sin(homeYaw)),forward=new T.Vector3(Math.sin(homeYaw),0,Math.cos(homeYaw));
+ function fromPhoto(x,y,h){
+  return right.clone().multiplyScalar((x-836)*2.26).addScaledVector(forward,((y-414)*2.26+(h-25)*Math.cos(homePitch))/Math.sin(homePitch)).setY(h);
+ }
+ const guide=[[920,400,5],[954,394,5],[987,391,5],[1041,394,5],[1080,411,5],[1091,431,5],[1077,446,5],[1034,454,5],[993,448,5],[971,433,5],[972,416,6],[994,392,14],[1052,339,5],[1118,293,5],[1176,278,5],[1266,272,5],[1336,256,5],[1430,211,5],[1498,195,5],[1570,191,5],[1696,169,5],[1880,130,5],[2440,40,5],[3450,-130,5]];
+ const cablePath=new T.CatmullRomCurve3([new T.Vector3(-96,23.5,-106.25),new T.Vector3(-96,23.5,-111.7),new T.Vector3(-91,16,-123),new T.Vector3(-58,6,-131),new T.Vector3(28,5,-132),...guide.map(p=>fromPhoto(...p))]);
+ const rubber=new T.MeshPhysicalMaterial({color:0x202024,roughness:.57,ior:1.47,specularIntensity:.63});
+ const cable=new T.Mesh(new T.TubeGeometry(cablePath,460,3.75,16,false),rubber);scene.add(cable);
+ // Project both softboxes onto the sweep. The short-range contact lobe stays below the cord.
+ const ribbon=[],across=[],centres=[],widths=[],weights=[],indices=[];
+ const cableRadius=3.75;
+ for(let i=0;i<=460;i++){
+  const p=cablePath.getPointAt(i/460),t=cablePath.getTangentAt(i/460);
+  const side=new T.Vector3(-t.z,0,t.x).normalize();
+  const clearance=Math.max(0,p.y-cableRadius);
+  const centre=[0],sigma=[2.9+.47*clearance],light=[studio.floorBounce];
+  const blocked=[.82*cableRadius/(cableRadius+.60*clearance)];
+  for(const emitter of studio.emitters){
+   const toLight=emitter.centre.clone().sub(p),distance=toLight.length();
+   const direction=toLight.divideScalar(distance);
+   const scale=p.y/Math.max(1,emitter.centre.y-p.y);
+   const projected=scale*(emitter.halfWidth*Math.abs(side.dot(emitter.right))+emitter.halfHeight*Math.abs(side.dot(emitter.up)));
+   centre.push(-scale*distance*direction.dot(side));
+   sigma.push(Math.sqrt(5.2+projected*projected/3));
+   blocked.push(Math.min(.99,cableRadius/(1.25*sigma[sigma.length-1])));
+   light.push(emitter.radiance*emitter.area*direction.y*Math.max(0,-direction.dot(emitter.normal))/(distance*distance+emitter.area/Math.PI));
+  }
+  const sum=light[0]+light[1]+light[2];
+  const span=Math.max(...sigma.map((width,j)=>Math.abs(centre[j])+3.8*width));
+  for(const sign of [-1,1]){
+   const offset=sign*span;
+   ribbon.push(p.x+side.x*offset,.035,p.z+side.z*offset);
+   across.push(offset);centres.push(...centre);widths.push(...sigma);
+   weights.push(...light.map((amount,j)=>blocked[j]*amount/sum));
+  }
+  if(i){const j=i*2;indices.push(j-2,j-1,j,j,j-1,j+1)}
+ }
+ const ribbonMesh=new T.BufferGeometry();
+ ribbonMesh.setAttribute('position',new T.Float32BufferAttribute(ribbon,3));
+ ribbonMesh.setAttribute('across',new T.Float32BufferAttribute(across,1));
+ ribbonMesh.setAttribute('centres',new T.Float32BufferAttribute(centres,3));
+ ribbonMesh.setAttribute('widths',new T.Float32BufferAttribute(widths,3));
+ ribbonMesh.setAttribute('weights',new T.Float32BufferAttribute(weights,3));ribbonMesh.setIndex(indices);
+ const shadowInk=new T.ShaderMaterial({
+  vertexShader:`attribute float across;attribute vec3 centres,widths,weights;
+   varying vec3 delta,sigma,blocked;
+   void main(){delta=vec3(across)-centres;sigma=widths;blocked=weights;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 delta,sigma,blocked;
+   void main(){vec3 q=delta/sigma;float loss=dot(exp(-.5*q*q),blocked);
+   float density=(1.-pow(max(.002,1.-loss),.46))*smoothstep(.018,.37,loss);
+   gl_FragColor=vec4(.059,.055,.052,density);}`,
+  side:T.DoubleSide,transparent:true,depthWrite:false,toneMapped:false});
+ const cordShadow=new T.Mesh(ribbonMesh,shadowInk);cordShadow.renderOrder=-1;scene.add(cordShadow);
+ const browseZoom=.88;
+ let zoom=0,framing=0,lid=0,powerPress=0,openPress=0,powerLight=0,insertion=0,revision=0,operating=false;
+ const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc);
+ function updatePose(){
+  studio.pose.value=lid;
+  const rise=Math.min(1,lid/.0025),clear=Math.max(0,1-lid/.085);
+  hw.pawl.position.x=hw.catchRestX+1.9*Math.max(openPress,rise*clear);
+  hw.hinge.rotation.x=-lid*hw.maxLidAngle;
+  hw.pinion.rotation.x=lid*hw.maxLidAngle*hw.ratio;
+  hw.windSpring(lid*hw.maxLidAngle);
+  hw.powerKey.setPress(powerPress);
+  hw.openKey.setPress(openPress);
+  hw.powerIndicator.material.emissiveIntensity=1.7*powerLight;
+ }
+ paint=(cameraAnimating=false)=>{
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const homeW=Math.min(3778,Math.max(1440,w*4)),closeW=Math.max(350,350*w/h);
+  const width=homeW*Math.pow(closeW/homeW,zoom),height=width*h/w;
+  const yaw=T.MathUtils.lerp(homeYaw,T.MathUtils.degToRad(26.6),zoom)-cameraView.x*.61;
+  const pitch=T.MathUtils.lerp(homePitch,T.MathUtils.degToRad(33.5),zoom)+cameraView.y*.31;
+  const target=new T.Vector3(0,25+zoom*framing*36,0);
+  // Distance and orientation were fitted against the early console product photograph.
+  const distance=25000*Math.pow(2262/25000,zoom);
+  cam.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*distance)));cam.aspect=w/h;cam.near=Math.max(4,distance*.10);
+  cam.position.set(distance*Math.cos(pitch)*Math.sin(yaw),distance*Math.sin(pitch),distance*Math.cos(pitch)*Math.cos(yaw)).add(target);
+  cam.lookAt(target);cam.setViewOffset(w,h,0,(.06-.03*zoom)*h,w,h);
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();updatePose();
+  rack.setProgress(insertion);rack.layout(cameraAnimating);renderer.render(scene,cam);rack.render();
+ };
+ function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);paint()}
+ resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
+ // Changing sections invalidates the entire previous camera/lid sequence.
+ function animate(values,ms,token){
+  const begin=performance.now(), initial={zoom,framing,lid,powerPress,openPress,powerLight,insertion};
+  return new Promise(resolve=>{
+   function frame(now){
+    if(token!==revision){resolve(false);return}
+    const t=Math.min(1,(now-begin)/(reduced.matches?1:ms)),f=t*t*(3-2*t);
+    const next=k=>values[k]===undefined?initial[k]:initial[k]+(values[k]-initial[k])*f;
+    zoom=next('zoom');framing=next('framing');lid=next('lid');insertion=next('insertion');
+    powerPress=next('powerPress');openPress=next('openPress');powerLight=next('powerLight');
+    paint(t<1);
+    if(t<1)requestAnimationFrame(frame);else resolve(true);
+   }
+   requestAnimationFrame(frame);
+  });
+ }
+ async function openLid(token,onUnlatch){
+  if(!await animate({openPress:1},145,token))return false;
+  onUnlatch?.();
+  return animate({lid:1,openPress:0,framing:1},540,token);
+ }
+ function startBrowsing(){
+  operating=false;gamePanel.hidden=true;rack.browse();paint();
+ }
+ async function loadDisc(){
+  const token=++revision;
+  operating=true;insertion=0;
+  if(!await animate({insertion:1},900,token))return;
+  rack.phaseTo('seated');
+  if(!await animate({lid:0},360,token))return;
+  rack.phaseTo('loaded');
+  operating=false;
+ }
+ setGameCamera=async entering=>{
+  const token=++revision;
+  operating=true;gamePanel.hidden=true;rack.clear();insertion=0;
+  stopSpring();drag=null;cameraView.x=0;cameraView.y=0;
+  if(!entering){
+   if(await animate({lid:0,powerPress:0,openPress:0,powerLight:0,zoom:0,framing:0},630,token))operating=false;
+   return;
+  }
+  rack.prepare();
+  if(!await animate({zoom:browseZoom,framing:0,lid:0,powerPress:0,openPress:0,powerLight:0},680,token))return;
+  if(!await animate({powerPress:1},150,token))return;
+  if(!await animate({powerLight:1},65,token))return;
+  if(!await animate({powerPress:0},155,token))return;
+  if(await openLid(token,rack.enter))startBrowsing();
+ };
+ async function operate(){
+  if(currentView==='home'){navigateTo('games');return}
+  if(currentView!=='games' || operating || stage.dataset.discs!=='loaded')return;
+  operating=true;
+  const token=++revision;
+  rack.phaseTo('seated');
+  if(!await openLid(token))return;
+  rack.phaseTo('ejecting');
+  if(await animate({insertion:0},960,token)){
+   startBrowsing();
+   document.querySelector('#disc-title').focus({preventScroll:true});
+  }
+ }
+ stage.addEventListener('keydown',e=>{
+  if(e.key==='Enter' || (e.key===' ' && stage.dataset.discs!=='loaded')){e.preventDefault();operate()}
+ });
+ returnToGameDiscs=operate;
+ if(currentView==='games')setGameCamera(true);
+ hitConsole=e=>{
+  if(stage.inert)return;const rect=stage.getBoundingClientRect(),ray=new T.Raycaster();
+  ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),cam);
+  const hits=ray.intersectObject(hw.root,true);
+  if(hits.length)operate();
+ };
+}
+// The two machined case mouldings are standard indexed GLB meshes.
+async function loadCastings(){
+ const response=await fetch('assets/ps1-castings.glb?v=11');
+ if(!response.ok)throw new Error('Unable to load case geometry');
+ const data=await response.arrayBuffer(),header=new DataView(data),jsonBytes=header.getUint32(12,true);
+ const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,jsonBytes)));
+ const binaryStart=28+jsonBytes,geometries=new Map();
+ function attribute(id){
+  const a=doc.accessors[id],v=doc.bufferViews[a.bufferView];
+  const offset=binaryStart+(v.byteOffset||0)+(a.byteOffset||0);
+  const width=a.type==='VEC3'?3:1,ArrayType=a.componentType===5126?Float32Array:Uint16Array;
+  return new THREE.BufferAttribute(new ArrayType(data,offset,a.count*width),width);
+ }
+ for(const m of doc.meshes){
+  const p=m.primitives[0],g=new THREE.BufferGeometry();
+  g.setAttribute('position',attribute(p.attributes.POSITION));
+  g.setAttribute('normal',attribute(p.attributes.NORMAL));g.setIndex(attribute(p.indices));geometries.set(m.name,g);
+ }
+ return geometries;
+}
+Promise.resolve().then(()=>Promise.all([loadCastings(),loadStudio(THREE)])).then(([geometry,studio])=>{
+ setup(geometry,studio);
+}).catch(error=>{
+ console.warn('3D display unavailable.',error);
+ gameUnavailable=true;
+ if(currentView==='games'){
+  gamePanel.hidden=false;
+  gameStatus.textContent='3D preview unavailable. Reload to try again.';
+ }
+});
+let drag=null, spring=0;
+function coordinate(distance){
+ // The slope decreases continuously as travel increases in any direction.
+ return 1/(Math.min(stage.clientWidth,stage.clientHeight)*.32+distance);
+}
+function stopSpring(){cancelAnimationFrame(spring);spring=0}
+function restore(){
+ stopSpring();
+ const initial={...cameraView},start=performance.now();
+ function step(now){
+  const t=(now-start)/(reduced.matches?38:100), k=t>9?0:(1+t)*Math.exp(-t);
+  cameraView.x=initial.x*k;cameraView.y=initial.y*k;paint();
+  if(k)spring=requestAnimationFrame(step);
+ }
+ spring=requestAnimationFrame(step);
+}
+stage.onpointerdown=e=>{
+ if(e.button!==0||drag)return;
+ if(currentView==='games' && stage.dataset.discs!=='loaded')return;
+ stopSpring();
+ const radius=Math.hypot(cameraView.x,cameraView.y),scale=Math.min(stage.clientWidth,stage.clientHeight)*.32/(1-radius);
+ drag={downX:e.clientX,downY:e.clientY,moved:false,x:e.clientX-cameraView.x*scale,y:e.clientY-cameraView.y*scale,id:e.pointerId};
+ stage.setPointerCapture(e.pointerId);
+};
+stage.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return;
+ if(Math.hypot(e.clientX-drag.downX,e.clientY-drag.downY)>5)drag.moved=true;
+ if(currentView==='games' && e.pointerType==='touch')return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=coordinate(Math.hypot(dx,dy));
+ cameraView.x=dx*k;cameraView.y=dy*k;paint();
+};
+function release(e){if(drag?.id===e.pointerId){const click=e.type==="pointerup" && !drag.moved;drag=null;restore();if(click)hitConsole(e)}}
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=release;
+stage.onkeydown=e=>{
+ if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home'].includes(e.key))return;
+ if(currentView==='games')return;
+ e.preventDefault();stopSpring();
+ if(e.key==='Home'){restore();return}
+ const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+ cameraView.x+=dx*.12;cameraView.y+=dy*.12;
+ const m=Math.max(1,Math.hypot(cameraView.x,cameraView.y)/.94);cameraView.x/=m;cameraView.y/=m;paint();
+};
+stage.onkeyup=e=>{if(e.key.startsWith('Arrow'))restore()};
+stage.onblur=()=>{if(!drag)restore()};
+
+
+
+
