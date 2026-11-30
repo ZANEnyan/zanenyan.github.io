@@ -71,8 +71,8 @@
 
 .lab-cover{position:relative;isolation:isolate;height:clamp(320px,34.72vw,820px)}
 .lab-cover .lab-cover-photo{height:100%;object-fit:cover;object-position:50% 53%}
-.lab-cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--lab-paper);
-  mask-image:linear-gradient(0deg,#000 0%,rgb(0 0 0 / .85) 11%,transparent 55%),linear-gradient(82deg,rgb(0 0 0 / .46),transparent 58%)}
+.lab-cover::after{content:"";position:absolute;inset:0 0 -2px;pointer-events:none;background:var(--lab-paper);
+  mask-image:linear-gradient(0deg,#000 2px,rgb(0 0 0 / .85) 11%,transparent 55%),linear-gradient(82deg,rgb(0 0 0 / .46),transparent 58%)}
 .lab-premise{padding-top:clamp(14px,1.12vw,22px)}
 .lab-story .lab-intro-lead{font-size:clamp(25px,2.15vw,42px);font-weight:700;line-height:1.2;letter-spacing:-.022em;max-width:36ch}
 .lab-intro-lead + p{margin-top:1em}

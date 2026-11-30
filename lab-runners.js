@@ -25,11 +25,14 @@ customElements.define('lab-runners', class extends HTMLElement {
     stride.currentTime = 6.5 * frameTime; // Start on the pose used by the poster.
 
     let visible = false;
-    const syncPlayback = () => {
-      if (visible && !reduced.matches && !sheet.hasAttribute('src')) {
+    this.prepareMedia = () => {
+      if (!reduced.matches && !sheet.hasAttribute('src')) {
         sheet.src = stage.dataset.atlas;
         stage.style.setProperty('--stride-sheet', 'url("' + sheet.src + '")');
       }
+    };
+    const syncPlayback = () => {
+      if (visible) this.prepareMedia();
       const ready = sheet.complete && sheet.naturalWidth > 0 && !reduced.matches;
       stage.toggleAttribute('data-animated', ready);
       if (visible && ready && !document.hidden) stride.play();

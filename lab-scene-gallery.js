@@ -1,4 +1,8 @@
 customElements.define('lab-scene-gallery', class extends HTMLElement {
+  static thumbnail(path) { return path.replace(/([^/]+)$/, 'scene-thumbs/$1'); }
+  static backgroundImages(root) {
+    return Array.from(root.querySelectorAll('.scene-slide a'),a=>this.thumbnail(a.getAttribute('href')));
+  }
   connectedCallback() {
     const strip = this.querySelector('.scene-thumbs');
     if (strip.childElementCount) return;
@@ -12,7 +16,6 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
     const thumbs = slides.map((slide, index) => {
       const full = slide.querySelector('img');
       const image = new Image(288, 162);
-      image.src = full.getAttribute('src').replace(/([^/]+)$/, 'scene-thumbs/$1');
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('aria-label', titles[index] + '. ' + full.alt);
@@ -24,12 +27,34 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
     });
     strip.append(...thumbs);
 
+    function prepareSlide(index) {
+      const slide = slides[index];
+      const image = slide.querySelector('img');
+      image.loading = 'eager';
+      if (!image.hasAttribute('src')) {
+        image.src = slide.querySelector('a').href;
+      }
+      return image;
+    }
+    this.prepareMedia = () => {
+      slides.forEach((slide, index) => {
+        const image = thumbs[index].firstElementChild;
+        if (!image.hasAttribute('src')) {
+          image.src = this.constructor.thumbnail(slide.querySelector('a').href);
+        }
+      });
+      prepareSlide(current);
+      prepareSlide((current + 1) % slides.length);
+    };
+    if (!this.hasAttribute('data-read-ahead')) this.prepareMedia();
+
     async function select(index) {
       const next = (index + slides.length) % slides.length;
       requested = next;
       if (current === next) return;
-      const full = slides[next].querySelector('img');
-      full.loading = 'eager';
+      const full = prepareSlide(next);
+      full.fetchPriority='high';
+      window.projectMedia?.need(full,'scene-slide');
       try {
         await full.decode();
       } catch {
@@ -41,6 +66,7 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
       slides[current].inert = true;
       thumbs[current].setAttribute('aria-pressed', 'false');
       current = next;
+      prepareSlide((current + 1) % slides.length);
       slides[current].inert = false;
       const thumb = thumbs[current];
       thumb.setAttribute('aria-pressed', 'true');

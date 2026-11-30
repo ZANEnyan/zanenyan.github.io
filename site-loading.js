@@ -6,8 +6,8 @@ const siteLoading = (() => {
   const enter = document.querySelector('#load-enter');
   main.inert = true;
 
-  // The published views are templates. Read their real URLs, including cache keys,
-  // without mounting them or starting their animations behind the entry screen.
+  // Prepare the homepage and the first project's opening. Deeper chapters load
+  // as the reader approaches them. sceneReady still covers the entire disc rack.
   const images = new Set();
   function addImage(value) {
     if (!value) return;
@@ -16,37 +16,31 @@ const siteLoading = (() => {
     url.hash = '';
     images.add(url.href);
   }
-  for (const tree of [document, ...Array.from(document.querySelectorAll('template'), t => t.content)]) {
-    for (const el of tree.querySelectorAll('img[src], image[href], use[href], a[href], [data-atlas]')) {
-      addImage(el.getAttribute('src') || el.getAttribute('href') || el.dataset.atlas);
-    }
-    for (const el of tree.querySelectorAll('img[srcset],source[srcset]')) {
-      for (const candidate of el.getAttribute('srcset').split(',')) addImage(candidate.trim().split(/\s+/)[0]);
-    }
-    // These are the thumbnail and HUD variants used by the interactive controls.
-    for (const img of tree.querySelectorAll('.scene-slide img')) {
-      addImage(img.getAttribute('src').replace(/([^/]+)$/, 'scene-thumbs/$1'));
-    }
-    if (tree.querySelector('lab-protocol')) {
-      for (const phase of ['Before','After']) {
-        for (const state of ['Normal','Self','Other']) addImage('assets/lab/protocol/' + phase + state + '.png');
-      }
-      addImage('assets/lab/protocol/captionLost.png');
-    }
-    if (tree.querySelector('lab-runners')) {
-      addImage('assets/lab/ground-direction.webp');
-      addImage('assets/lab/character-run-poster.webp');
-    }
+  for (const el of document.querySelectorAll('#site-loader img[src], main use[href]')) {
+    addImage(el.getAttribute('src') || el.getAttribute('href'));
   }
   addImage('assets/fallback.webp?v=13');
-
-  const fonts = ['1em "EB Garamond"', '1em "LAB Montserrat"'];
+  const firstId = typeof portfolioGames === 'undefined' ? null : portfolioGames[0]?.id;
+  const project = firstId && document.getElementById('project-' + firstId)?.content;
+  const cover = project?.querySelector('img[fetchpriority="high"]');
+  const fonts = ['1em "EB Garamond"'];
+  for (const use of project?.querySelectorAll('.lab-opening use[href]') || []) {
+    addImage(use.getAttribute('href'));
+  }
+  if (project?.querySelector('.lab-opening')) fonts.push('1em "LAB Montserrat"');
   const jobs = [...fonts.map(font => () => document.fonts.load(font)),
     ...Array.from(images, url => () => {
       const img = new Image();
       img.src = url;
       return img.decode();
     })];
+  if (cover) jobs.push(() => {
+    const picture = new Image();
+    picture.sizes = cover.sizes;
+    picture.srcset = cover.srcset;
+    picture.src = cover.getAttribute('src');
+    return picture.decode();
+  });
   let next = 0, done = 0, sceneReady = false;
   function update() {
     const percent = Math.floor(100 * (done + Number(sceneReady)) / (jobs.length + 1));
@@ -57,22 +51,32 @@ const siteLoading = (() => {
     while (next < jobs.length) {
       const load = jobs[next++];
       try {
-        await load();
+        await withTimeout(load);
       } catch {
         // Recover an interrupted transfer before opening the site. After a
         // second failure the normal page element can still request it later.
-        try { await load(); }
+        try { await withTimeout(load); }
         catch (error) { console.warn('Could not prepare a website asset.', error); }
       }
       done++;
       update();
     }
   }
+  async function withTimeout(load) {
+    let timer;
+    try {
+      await Promise.race([load(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(new Error('Entry asset timed out')),12000);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
   update();
   const mediaReady = Promise.all(Array.from({length: 6}, loadBatch));
   const slowConnection = setTimeout(() => {
     enter.disabled = false;
     enter.title = enter.getAttribute('aria-label');
+    document.querySelector('#slow-projects').hidden=false;
+    window.dispatchEvent(new Event('entry-delayed'));
   }, 18000);
   function reveal() {
     if (!root.classList.contains('site-starting')) return;
@@ -82,6 +86,10 @@ const siteLoading = (() => {
     window.dispatchEvent(new Event('site-ready'));
   }
   enter.addEventListener('click', reveal, {once:true});
+  document.querySelector('#slow-projects').addEventListener('click',()=>{
+    reveal();
+    showProjects();
+  });
   return {
     async finish(scene) {
       try {

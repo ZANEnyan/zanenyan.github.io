@@ -22,21 +22,15 @@ function mountLinkProtocol(hud, signal) {
 
   function showStill() {
     still.src = imageUrl(phase + state);
+    window.projectMedia?.need(still,'hud-state');
     const group = phase === 'Before' ? 'Before the turnstile' : 'After the turnstile';
     const description = {Normal:'Both selves are linked', Self:'You die', Other:'Your counterpart dies'}[state];
     still.alt = group + '. ' + description + '.';
     caption.src = imageUrl(state==='Normal' ? 'captionActive' : 'captionLost');
+    window.projectMedia?.need(caption,'hud-caption');
     caption.alt = state==='Normal' ? 'Link active' : 'Link lost';
   }
   showStill();
-  // Decode all six originals before their first click, including a return to the previous side.
-  for (const group of ['Before','After']) {
-    for (const state of ['Normal','Self','Other']) {
-      const image = new Image();
-      image.src = imageUrl(group + state);
-      image.decode().catch(() => {});
-    }
-  }
   function paintTurn() {
     const angle = position * Math.PI;
     const height = Math.sin(angle);
@@ -119,12 +113,22 @@ function mountLinkProtocol(hud, signal) {
 }
 
 customElements.define('lab-protocol', class extends HTMLElement {
+  static backgroundImages() {
+    const names=['Before','After'].flatMap(side=>['Normal','Self','Other'].map(state=>side+state));
+    return [...names,'captionLost'].map(name=>'assets/lab/protocol/'+name+'.png');
+  }
   connectedCallback() {
+    if (!this.hasAttribute('data-read-ahead')) this.prepareMedia();
+  }
+
+  prepareMedia() {
+    if (this.controller) return;
     this.controller = new AbortController();
     mountLinkProtocol(this, this.controller.signal);
   }
 
   disconnectedCallback() {
-    this.controller.abort();
+    this.controller?.abort();
+    this.controller = null;
   }
 });

@@ -82,6 +82,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   function caption() {
     focus = Math.round(position);
     const game=gameAt(focus);
+    if(currentView==='games')gameReading.readAhead(game?.id);
     title.disabled=!game;
     titleText.textContent=game ? game.title : 'No games available';
     title.setAttribute('aria-label',game ? 'Load '+game.title : titleText.textContent);
@@ -151,25 +152,69 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     lastFrame=0; speed=0; selected=-1; position=goal; snapshots=[];
     trackMouse=false;hover=-1;mouseTime=-Infinity;sweepSpeed.set(0,0);caption();
   }
-  // Warm the actual meshes, including the glass pass and the fading insertion
-  // materials. The off-DOM canvas never enters the interactive gallery here.
+  // Match the linear offscreen pass Three.js r160 uses to render transmission.
+  // Keep the real materials so their linked programs are reused in both draws.
+  function prepareTransmissionPrograms() {
+    const background = new T.Group(), glassBacks = new T.Group();
+    background.add(glassBacks);
+    const glass = [];
+    for (const {disc} of items) {
+      for (const mesh of disc.children) {
+        const material = mesh.material;
+        if (!material.visible) continue;
+        if (material.transmission > 0 && material.side === T.DoubleSide) {
+          glass.push({material, transparent: material.transparent});
+          glassBacks.add(new T.Mesh(mesh.geometry, material));
+        } else if (!material.transmission && !material.transparent) {
+          background.add(new T.Mesh(mesh.geometry, material));
+        }
+      }
+    }
+    if (!glass.length) return;
+    const previous = renderer.getRenderTarget();
+    const target = new T.WebGLRenderTarget(1, 1, {depthBuffer: false});
+    try {
+      renderer.setRenderTarget(target);
+      for (const {material} of glass) material.side = T.BackSide;
+      renderer.compile(background, galleryLens, discScene);
+      if (items.length > 1) {
+        for (const {material} of glass) material.transparent = true;
+        renderer.compile(glassBacks, galleryLens, discScene);
+      }
+    } catch (error) {
+      console.warn('Preparing disc transmission during the warm-up draws instead.', error);
+    } finally {
+      for (const {material, transparent} of glass) {
+        material.side = T.DoubleSide;
+        material.transparent = transparent;
+      }
+      renderer.setRenderTarget(previous);
+      target.dispose();
+    }
+  }
+  // Exercise both real draw passes before the canvas is attached. Transparent
+  // double-sided rims and the transmission pass have first-use GL work of their own.
   async function warm() {
     if (!items.length) return;
     const mapping=renderer.toneMapping, exposure=renderer.toneMappingExposure;
     renderer.toneMapping=T.ACESFilmicToneMapping;
     renderer.toneMappingExposure=.86;
-    galleryLens.position.set(0,0,4.4);
     try {
       for (const item of items) item.disc.visible=true;
+      layoutRack(performance.now(),true);
       await renderer.compileAsync(discScene,galleryLens);
-      renderer.render(discScene,galleryLens);
-      for (const item of items.slice(1)) for (const mat of item.surfaces) mat.transparent=true;
-      await renderer.compileAsync(discScene,galleryLens);
+      drawDiscs();
+      captureInsertion(centreSlot());
+      progress=.025;
+      layoutInsertion();
+      await renderer.compileAsync(discScene,lens);
+      drawDiscs();
     } finally {
       for (const item of items) {
         item.disc.visible=false;
-        for (const mat of item.surfaces) mat.transparent=false;
+        for (const mat of item.surfaces) {mat.transparent=false;mat.opacity=1}
       }
+      selected=-1;snapshots=[];progress=0;lens=galleryLens;lastFrame=0;
       renderer.toneMapping=mapping;
       renderer.toneMappingExposure=exposure;
     }
@@ -198,16 +243,19 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (phase!=='browsing' || index<0 || !rackSettled()) return;
     const step=items[index].step;
     if (step!==goal) {go(step);return}
+    captureInsertion(index);
+    goal=Math.round(position);
+    gesture=null; hover=-1; spinning=-1; spinX=spinY=0;
+    progress=0; phaseTo('inserting'); insert();
+  }
+  function captureInsertion(index) {
     selected=index;
     const side=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion);
     snapshots=items.map(({disc})=>({p:disc.position.clone(), q:disc.quaternion.clone(), r:disc.scale.x,
       direction:Math.sign(side.dot(disc.position.clone().sub(items[index].disc.position)))}));
-    goal=Math.round(position);
     for (let i=0;i<items.length;i++) {
       if (i!==selected) for (const mat of items[i].surfaces) mat.transparent=true;
     }
-    gesture=null; hover=-1; spinning=-1; spinX=spinY=0;
-    progress=0; phaseTo('inserting'); insert();
   }
   function layoutRack(now,cameraAnimating) {
     const dt=lastFrame ? clamp((now-lastFrame)/1000,0,.08) : 0;
@@ -442,17 +490,25 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (phase==='browsing' || phase==='entering') layoutRack(performance.now(),cameraAnimating);
     else if (phase==='inserting' || phase==='ejecting') layoutInsertion();
   }
-  function render() {
-    if (phase==='away' || phase==='loaded') return;
+  function drawDiscs() {
     const blend=smooth(.30,.90,progress);
     for (const {light,power} of galleryLights) light.intensity=power*(1-blend);
     for (const {light,power} of studioLights) light.intensity=power*blend;
     const mapping=renderer.toneMapping, exposure=renderer.toneMappingExposure;
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mix(.86,1.05,blend);
+    const clear=renderer.autoClear;
     renderer.autoClear=false;
-    if (lens!==camera) renderer.clearDepth();
-    renderer.render(discScene,lens);renderer.autoClear=true;
-    renderer.toneMapping=mapping;renderer.toneMappingExposure=exposure;
+    try {
+      if (lens!==camera) renderer.clearDepth();
+      renderer.render(discScene,lens);
+    } finally {
+      renderer.autoClear=clear;
+      renderer.toneMapping=mapping;renderer.toneMappingExposure=exposure;
+    }
+  }
+  function render() {
+    if (phase==='away' || phase==='loaded') return;
+    drawDiscs();
     queueNavSurfaces();
   }
   // Check the actual projected discs underneath the lettering, including their
@@ -588,5 +644,5 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (detail.hidden) pick(centreSlot());
     else flow.scrollTo({top:flow.clientHeight,behavior:reduced.matches?'instant':'smooth'});
   });
-  return {prepare,warm,enter,browse,clear,layout,render,phaseTo,setProgress(t){progress=t}};
+  return {prepare,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,setProgress(t){progress=t}};
 }

@@ -736,7 +736,7 @@ function Ke(e) {
         }
         return total/8;
     }
-    function measure(viewHeight,landingLift){
+    function measure(viewHeight){
         const compact=matchMedia('(max-width:991px)').matches;
         const mobile=matchMedia('(max-width:767px)').matches;
         s.scale=mobile?160:R.scale; s.grid=mobile?20:R.grid; s.idleFps=mobile?30:R.idleFps;
@@ -747,7 +747,9 @@ function Ke(e) {
         y=l-f; b=l-p; _=Math.max(0,Math.ceil((g+m+h-f)*(1+R.safety)));
         Ae=te();
         if(!Ae)return;
-        registerY=viewHeight+landingLift-.068*viewHeight-meanRestingCrest();
+        // Anchor the contour before the lid closes; the landing transform carries it with the console.
+        const crestBeforeLift=viewHeight*(matchMedia('(max-width:600px)').matches?1.022:1.062);
+        registerY=crestBeforeLift-meanRestingCrest();
         // The last grid row closes the contour outside the reference artwork.
         // Stop painting inside the open region, before that closure can draw a stripe across the article.
         e.style.setProperty('--dissolve-paint-height',(registerY+ee.y0+(ee.ny-1)*ee.cell-1)+'px');

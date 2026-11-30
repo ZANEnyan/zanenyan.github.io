@@ -81,16 +81,6 @@ async function setup(castings,studio){
  const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager);
  rack.prepare();
  manager.itemEnd('scene-setup');
- await texturesReady;
- try {
-  await renderer.compileAsync(scene,cam);
-  await yieldToPage();
-  await rack.warm();
- } catch (error) {
-  // Some drivers cannot precompile. They can still use the normal render path.
-  console.warn('Continuing with on-demand shader compilation.',error);
- }
- await yieldToPage();
  function updatePose(){
   studio.pose.value=lid;
   const rise=Math.min(1,lid/.0025),clear=Math.max(0,1-lid/.085);
@@ -102,7 +92,7 @@ async function setup(castings,studio){
   hw.openKey.setPress(openPress);
   hw.powerIndicator.material.emissiveIntensity=1.7*powerLight;
  }
- paint=(cameraAnimating=false)=>{
+ function updateCamera(){
   const w=stage.clientWidth,h=stage.clientHeight;
   const homeW=Math.min(3778,Math.max(1440,w*4)),closeW=Math.max(350,350*w/h);
   const width=homeW*Math.pow(closeW/homeW,zoom),height=width*h/w;
@@ -114,10 +104,29 @@ async function setup(castings,studio){
   cam.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*distance)));cam.aspect=w/h;cam.near=Math.max(4,distance*.10);
   cam.position.set(distance*Math.cos(pitch)*Math.sin(yaw),distance*Math.sin(pitch),distance*Math.cos(pitch)*Math.cos(yaw)).add(target);
   cam.lookAt(target);cam.setViewOffset(w,h,0,(.06-.03*zoom)*h,w,h);
-  cam.updateProjectionMatrix();cam.updateMatrixWorld();updatePose();
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ }
+ function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);paint()}
+ try {
+  zoom=browseZoom;framing=1;lid=1;
+  updateCamera();updatePose();
+  // Map objects already exist. The driver can compile while their images load.
+  const hardwarePrograms=renderer.compileAsync(scene,cam);
+  await Promise.all([hardwarePrograms,texturesReady.then(()=>rack.prepareTransmissionPrograms())]);
+  await yieldToPage();
+  renderer.render(scene,cam);
+  await rack.warm();
+ } catch (error) {
+  await texturesReady;
+  console.warn('Continuing with on-demand shader compilation.',error);
+ } finally {
+  zoom=0;framing=0;lid=0;
+ }
+ await yieldToPage();
+ paint=(cameraAnimating=false)=>{
+  updateCamera();updatePose();
   rack.setProgress(insertion);rack.layout(cameraAnimating);renderer.render(scene,cam);rack.render();
  };
- function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);paint()}
  warming=false;
  resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
  // Changing sections invalidates the entire previous camera/lid sequence.
@@ -185,7 +194,10 @@ async function setup(castings,studio){
   if(e.key==='Enter' || (e.key===' ' && stage.dataset.discs!=='loaded')){e.preventDefault();operate()}
  });
  returnToGameDiscs=operate;
- if(currentView==='games')setGameCamera(true);
+ if(!directProjects){
+  gamePanel.hidden=true;projectButton.hidden=true;
+  if(currentView==='games')setGameCamera(true);
+ }
  hitConsole=e=>{
   if(stage.inert)return;const rect=stage.getBoundingClientRect(),ray=new T.Raycaster();
   ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),cam);
@@ -217,10 +229,7 @@ const sceneReady=Promise.resolve().then(()=>Promise.all([loadCastings(),loadStud
  .then(([geometry,studio])=>setup(geometry,studio)).catch(error=>{
  console.warn('3D display unavailable.',error);
  gameUnavailable=true;
- if(currentView==='games'){
-  gamePanel.hidden=false;
-  gameStatus.textContent='3D preview unavailable. Reload to try again.';
- }
+ showProjectAccess();
 });
 if (typeof siteLoading!=='undefined') siteLoading.finish(sceneReady);
 let drag=null, spring=0;
