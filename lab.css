@@ -369,3 +369,16 @@ lab-scene-gallery{
   .has-route-scroll .route-figure,.has-route-scroll[data-landed] [data-route="perceived"],.has-route-scroll .lab-route-notes{animation:none;transform:none}
   .has-route-scroll .route-figure[aria-hidden="true"],.has-route-scroll .lab-route-notes[aria-hidden="true"]{visibility:hidden}
 }
+
+.lab-story { position:relative; isolation:isolate }
+lab-dot-field {
+  position:absolute; inset:0; z-index:3; display:block; pointer-events:none;
+  user-select:none; overflow:clip;
+}
+lab-dot-field .dot-window { position:sticky; top:0; height:100svh; overflow:hidden }
+lab-dot-field canvas {
+  position:absolute; top:0; left:0; display:block; max-width:none; image-rendering:pixelated;
+  /* Each canvas pixel supplies the ink for a single two-pixel dot. */
+  mask-image:linear-gradient(to right,black 2px,transparent 2px),linear-gradient(to bottom,black 2px,transparent 2px);
+  mask-composite:intersect; mask-size:18px 18px; mask-position:9px 9px;
+}

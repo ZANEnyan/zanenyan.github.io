@@ -47,6 +47,7 @@ function showProjects(){
  projectButton.hidden=true;gamePanel.hidden=false;gameStatus.textContent='Projects';
  choices.replaceChildren(...available.map(game=>{
   const button=document.createElement('button');
+  button.dataset.gameId=game.id;
   button.textContent=game.title;button.onclick=()=>read(game);return button;
  }));
  choices.querySelector('button')?.focus();

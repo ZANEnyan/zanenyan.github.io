@@ -27,7 +27,7 @@ window.projectMedia = (() => {
     for (const {id} of portfolioGames) {
       const project = document.getElementById('project-'+id)?.content;
       if (!project) continue;
-      for (const el of project.querySelectorAll('img[src], [data-read-src], [data-read-ahead], use[href], [data-atlas], [data-extra-images], .lab-zoom[href]')) {
+      for (const el of project.querySelectorAll('img[src], [data-read-src], [data-read-ahead], use[href], [data-atlas], [data-extra-images], .lab-zoom[href], .folio-enlarge[href]')) {
         const chapter = el.closest('section[aria-labelledby]')?.getAttribute('aria-labelledby');
         const opening = el.matches('img[fetchpriority=high]') || Boolean(el.closest('[data-opening-assets]'));
         const extra = customElements.get(el.localName)?.backgroundImages?.(el) || [];

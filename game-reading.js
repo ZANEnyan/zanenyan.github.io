@@ -72,12 +72,12 @@ const gameReading=(()=>{
  }
  new ResizeObserver(measure).observe(flow);
  detail.addEventListener('click',event=>{
-  const control=event.target.closest('.lab-index button[aria-controls]');
+  const control=event.target.closest(':is(.lab-index,.folio-index) button[aria-controls]');
   if(!control)return;
   const chapter=document.getElementById(control.getAttribute('aria-controls'));
   if(!chapter || !detail.contains(chapter))return;
   projectMedia.focus(detail.dataset.gameId,chapter.id);
-  const firstImage=chapter.closest('section')?.querySelector('img[src], [data-read-src], .lab-zoom[href]');
+  const firstImage=chapter.closest('section')?.querySelector(':is(img[src], [data-read-src], .lab-zoom[href]):not([aria-hidden="true"] *)');
   if(firstImage)projectMedia.need(firstImage,'chapter-jump');
   const top=flow.scrollTop+chapter.getBoundingClientRect().top-flow.getBoundingClientRect().top
    -parseFloat(getComputedStyle(chapter).scrollMarginBlockStart);
@@ -100,6 +100,12 @@ const gameReading=(()=>{
   const project=document.getElementById('project-'+gameId);
   detail.parentElement.toggleAttribute('data-project',Boolean(project));
   if(project)detail.replaceChildren(project.content.cloneNode(true));
+  if(gameId==='lab' && project){
+   const story=detail.querySelector('.lab-story');
+   import('./lab-dot-field.js?v=2').then(({mountLabDots})=>{
+    if(story?.isConnected)mountLabDots(story);
+   }).catch(error=>console.warn('L.A.B. background unavailable',error));
+  }
   detail.hidden=false;
   flow.setAttribute('data-reading','');
   observeMedia();
