@@ -1,11 +1,12 @@
 const pitch = 18;
-const textFeather = 48;
+const textFeather = 106;
+const quietEdge = 20;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coolInks = [[152,82,67],[166,126,60],[100,149,131],[56,146,173],[67,104,186]];
 const warmInks = [[79,97,154],[138,100,137],[182,91,97],[199,118,79]];
-const textSelector = 'h1,h2,h3,h4,h5,h6,p,figcaption,dt,dd,li,small';
+const textSelector = 'h1,h2,h3,h4,h5,h6,p,figcaption,dt,dd,li,small,.step-phase';
 const mediaSelector = 'img,video,svg,iframe,pre,table,button,a,[role="img"],.screen';
-const protectedContent = textSelector + ',' + mediaSelector;
+const protectedContent = [textSelector,mediaSelector].join(',');
 const epoch = performance.now();
 
 function inkAt(inks, t) {
@@ -60,7 +61,7 @@ class LabDotField extends HTMLElement {
     if (!this.ctx) return;
     this.controller=new AbortController();
     const options={passive:true,signal:this.controller.signal};
-    this.ranges=new WeakMap();
+    this.range=document.createRange();
     this.nearby=new Set();
     this.rows=new Map();
     this.frame=0;
@@ -74,7 +75,7 @@ class LabDotField extends HTMLElement {
         else this.nearby.delete(entry.target);
       }
       this.invalidate();
-    },{root:this.flow,rootMargin:'140px 0px'});
+    },{root:this.flow,rootMargin:'210px 0px'});
     const watch=(node,added)=>{
       if (node.nodeType!==1 || this.contains(node)) return;
       const items=node.querySelectorAll(protectedContent);
@@ -185,10 +186,10 @@ class LabDotField extends HTMLElement {
     this.rows.set(row,dots);
     return dots;
   }
-  shade(rect,origin,shift,feather=textFeather) {
+  shade(rect,origin,shift,feather=textFeather,minimum=0) {
     const x0=rect.left-origin.left-10, x1=rect.right-origin.left-10;
     const y0=rect.top-origin.top+shift-10, y1=rect.bottom-origin.top+shift-10;
-    const margin=feather+8;
+    const margin=feather+quietEdge;
     const left=Math.max(0,Math.ceil((x0-margin)/pitch)),right=Math.min(this.cols-1,Math.floor((x1+margin)/pitch));
     const top=Math.max(0,Math.ceil((y0-margin)/pitch)),bottom=Math.min(this.countY-1,Math.floor((y1+margin)/pitch));
     for (let row=top;row<=bottom;row++) {
@@ -197,13 +198,26 @@ class LabDotField extends HTMLElement {
         if (this.gain[i]===0) continue;
         const dx=Math.max(0,x0-col*pitch,col*pitch-x1);
         const dy=Math.max(0,y0-row*pitch,row*pitch-y1);
-        const t=Math.max(0,Math.min(1,(Math.hypot(dx,dy)-8)/feather));
-        this.gain[i]=Math.min(this.gain[i],t*t*(3-2*t));
+        const t=smooth((Math.hypot(dx,dy)-quietEdge)/feather);
+        this.gain[i]=Math.min(this.gain[i],minimum+(1-minimum)*t);
+      }
+    }
+  }
+  shadeText(el,origin,shift,minimum) {
+    // Selecting an entire paragraph also returns block boxes for nested
+    // emphasis and captions. Measure the printed lines, not those boxes.
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    for (let node=walker.nextNode();node;node=walker.nextNode()) {
+      if (!node.data.trim()) continue;
+      this.range.selectNodeContents(node);
+      for (const rect of this.range.getClientRects()) {
+        if (rect.width>2 && rect.height>2) this.shade(rect,origin,shift,textFeather,minimum);
       }
     }
   }
   mask(origin,shift) {
     this.gain.fill(1);
+    const layers=new Map();
     for (const el of this.nearby) {
       if (!el.isConnected || el.closest('[hidden],.sr-only,dialog:not([open])')) continue;
       const style=getComputedStyle(el);
@@ -212,21 +226,34 @@ class LabDotField extends HTMLElement {
       if (el.matches('a.lab-zoom,a.route-image') && el.querySelector('img,svg')) continue;
       if (el.matches('figcaption') && el.querySelector('p,h4,h5')) continue;
       if (el.matches('.lab-heading') && el.querySelector('svg')) continue;
-      // Keep the measures tight around each line, including the gaps at ragged line ends.
+      // A transparent route or a fading-out gallery slide still occupies layout
+      // space. Ease its protection in with the first part of the dissolve.
+      const layer=el.closest('.route-figure,.lab-route-notes,.scene-slide,.step-page');
+      let minimum=0;
+      if (layer) {
+        if (!layers.has(layer)) layers.set(layer,1-smooth(Number(getComputedStyle(layer).opacity)/.32));
+        minimum=layers.get(layer);
+        if (minimum===1) continue;
+      }
       if (el.matches(mediaSelector)) {
         const box=el.getBoundingClientRect();
         if (!box.width || !box.height) continue;
+        if (el.matches('[data-route="perceived"] .route-image svg')) {
+          // Both maps share a 934-unit stage. The first ends at the turnstile;
+          // the overhanging label has its own footprint beyond the 522-unit lab.
+          const scale=box.width/el.viewBox.baseVal.width;
+          this.shade(new DOMRect(box.left,box.top,522*scale,140*scale),origin,shift,115,minimum);
+          for (const label of el.querySelectorAll('.stop-name')) {
+            this.shade(label.getBoundingClientRect(),origin,shift,textFeather,minimum);
+          }
+          continue;
+        }
         const rect=el.localName==='img' ? imageBounds(el,box,style) : box;
         const art=el.matches('img,video,.screen,.route-image svg');
-        const edge=art ? Math.min(115,Math.max(textFeather,Math.min(rect.width,rect.height)*.22)) : textFeather;
-        this.shade(rect,origin,shift,edge);
+        const edge=art ? Math.min(144,Math.max(82,Math.min(rect.width,rect.height)*.26)) : textFeather;
+        this.shade(rect,origin,shift,edge,minimum);
       } else {
-        let range=this.ranges.get(el);
-        if (!range) { range=document.createRange();this.ranges.set(el,range); }
-        range.selectNodeContents(el);
-        for (const rect of range.getClientRects()) {
-          if (rect.width>2 && rect.height>2) this.shade(rect,origin,shift);
-        }
+        this.shadeText(el,origin,shift,minimum);
       }
     }
     if (this.nav) for (const button of this.nav.querySelectorAll('button')) this.shade(button.getBoundingClientRect(),origin,shift);
@@ -256,7 +283,9 @@ class LabDotField extends HTMLElement {
       const still=reducedMotion.matches;
       // New content stays legible on its first frame. Give the space it vacates
       // time to brighten, even if the gallery flips twice in quick succession.
-      const release=still ? 1 : 1-Math.exp(-Math.min(50,now-(this.lastPaint || now))/150);
+      const elapsed=Math.max(0,Math.min(64,now-(this.lastPaint || now)));
+      const release=still ? 1 : 1-Math.exp(-elapsed/205);
+      const dim=still ? 1 : 1-Math.exp(-elapsed/62);
       const pixels=this.pixels.data;
       for (let r=0;r<this.countY;r++) {
         const dots=this.inksFor(this.firstRow+r);
@@ -267,11 +296,15 @@ class LabDotField extends HTMLElement {
           const warm=still ? d.warm : clouds[1].density*d.warm**clouds[1].exponent;
           const strength=Math.max(.025,Math.min(1,(.09+.77*cool+.49*warm)*d.strength));
           const target=this.gain[i]*tail;
-          d.open=d.open===undefined || target<=d.open ? target : d.open+(target-d.open)*release;
-          const floor=4+4*strength;
+          // Ease changes in the halo without leaving bright dots over new text.
+          if (d.open===undefined) d.open=target;
+          else if (target<d.open) d.open=Math.min(target*1.4,d.open+(target-d.open)*dim);
+          else d.open+=(target-d.open)*release;
+          // Protected dots stay faint and still. Confine the breathing to open space.
+          const floor=2;
           const off=i*4;
           pixels[off]=d.ink[0];pixels[off+1]=d.ink[1];pixels[off+2]=d.ink[2];
-          pixels[off+3]=Math.round(floor+(255*strength-floor)*d.open);
+          pixels[off+3]=Math.round(floor+130*strength*d.open);
         }
       }
       this.ctx.putImageData(this.pixels,0,0);

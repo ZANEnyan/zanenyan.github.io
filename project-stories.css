@@ -123,3 +123,277 @@ folio-deck{display:block}
 .folio-viewer [data-zoom][aria-pressed=true]{color:#141615;background:#eceee7}
 .folio-viewer[data-actual-size]{width:96vw}
 .folio-viewer[data-actual-size] img{max-width:none}
+
+/* The checkpoint belongs to the printed dossier. Shared navigation, wave and footer stay outside it. */
+.folio-border {
+  --sheet:#191415; --ink:#f3eee8; --muted:#ded4c8; --rule:#744340; --accent:#f2d7c8;
+  --display:"LAB Montserrat",sans-serif; --edge:clamp(24px,4.3vw,94px);
+  --gap:clamp(20px,2.4vw,48px); --small:clamp(14px,1.02vw,19px);
+  font:500 clamp(16px,1.18vw,22px)/1.48 var(--display);
+  letter-spacing:.002em;
+  background:var(--sheet); overflow:clip; padding-bottom:0;
+}
+.folio-border .folio-inner {
+  max-width:none; position:relative; isolation:isolate;
+  padding:0 max(var(--edge),calc((100% - 1880px)/2)) clamp(68px,7vw,150px);
+  background:linear-gradient(103deg,#30272962,transparent 60%),#171213;
+}
+.folio-border .folio-inner::before,.folio-border .folio-inner::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  --repeat:max(112vw,1212px);
+  background:var(--paper) 0 0 / max(63vw,680px) var(--repeat) repeat-y;
+  mix-blend-mode:screen;opacity:.3;
+  mask-image:linear-gradient(90deg,black,transparent 63%),linear-gradient(transparent,black 9%,black 90%,transparent);
+  mask-size:100% 100%,100% var(--repeat);mask-composite:intersect;
+}
+.folio-border .folio-inner::after {
+  transform:scaleX(-1);background-position:0 -32vw;mask-position:0 0,0 -32vw;opacity:.22;
+}
+.folio-border .folio-cover {
+  position:relative; isolation:isolate;display:grid;
+  grid-template-columns:1fr 1.07fr;column-gap:6%;align-items:end;
+  padding:clamp(46px,6.3vw,140px) var(--edge) clamp(32px,3.6vw,86px);
+  min-height:clamp(590px,47.2vw,1080px);background:#080807;
+  line-height:1.45;
+}
+.folio-border .folio-cover .checkpoint {
+  position:absolute;inset:0;height:100%;object-fit:cover;object-position:50% 48%;z-index:-2;
+}
+.folio-border .folio-cover::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#090606e6 0%,#0a07068a 23%,transparent 52%),
+    radial-gradient(ellipse at 87% 85%,#080505b5,transparent 46%);
+}
+.folio-border .bureau-stamp {
+  position:absolute;top:clamp(48px,5vw,108px);left:var(--edge);
+  display:flex;align-items:center;gap:1em;font-size:var(--small);line-height:1.28;
+}
+.folio-border .bureau-stamp img {width:clamp(76px,7vw,146px);height:auto}
+.folio-border .bureau-stamp b {display:inline-block;margin-bottom:.25em;font-weight:900;font-size:1.26em}
+.folio-border .folio-cover .folio-intro {grid-area:1/2;display:block;padding:0;font-size:clamp(16px,1.16vw,24px);text-shadow:0 1px 3px #000}
+.folio-border .folio-intro h3 {margin-bottom:clamp(10px,1vw,22px)}
+.folio-border .folio-intro h3 .folio-lettering {height:clamp(24px,2.13vw,50px);filter:brightness(1.46)}
+.folio-border .folio-links {grid-area:1/1;align-self:end;gap:.7em 1.6em;margin:0}
+.folio-border .folio-links a {color:var(--ink);font-size:clamp(15px,1.13vw,23px);font-weight:750}
+.folio-border .folio-links img {display:block;width:100%;margin-top:.65em;filter:brightness(1.24)}
+.folio-border .folio-index {
+  justify-content:space-between;gap:.5em 1.25em;margin:0;padding:1.1em 0;
+  font-size:clamp(13px,1.02vw,21px);border-color:var(--rule)
+}
+.folio-border .folio-index button {font:inherit;font-weight:700;color:var(--muted)}
+.folio-border .folio-index button:hover,.folio-border .folio-links a:hover {color:white}
+.folio-border .folio-chapter {padding-top:clamp(58px,5.6vw,124px)}
+.folio-border .folio-chapter>h3 {margin-bottom:clamp(20px,1.8vw,38px)}
+.folio-border h3 {line-height:1;font-size:clamp(30px,2.75vw,60px);color:#ded2c7}
+.folio-border .folio-lettering {height:clamp(25px,2.47vw,52px);vertical-align:middle;filter:brightness(.86) saturate(.9)}
+.folio-border .folio-title-detail {display:inline-block;vertical-align:middle;font-size:.58em;letter-spacing:-.03em}
+.folio-border h4 {font:850 clamp(21px,1.67vw,34px)/1.15 var(--display);letter-spacing:-.025em}
+.folio-border .folio-sub {margin:0}
+.folio-border .folio-sub p,.folio-border p+p {margin-top:.62em}
+.folio-border p {max-width:none}
+.folio-border .folio-pair {gap:calc(1.4 * var(--gap))}
+.folio-border .folio-grid {gap:var(--gap)}
+.folio-border figure img {height:auto;max-height:none;display:block;width:100%}
+.folio-border figure>a {outline:1px solid #844642b8;outline-offset:-1px}
+.folio-border figure>a:hover,.folio-border .identity:hover img {outline:1px solid #d28272}
+.folio-border figcaption {font-size:var(--small);font-weight:700;line-height:1.25;letter-spacing:-.015em;color:var(--ink)}
+.folio-border .inspiration-file {grid-template-columns:1fr 1fr}
+.folio-border .inspiration-file figure {margin-block:1.15em}
+.folio-border .inspiration-file>div:first-child figure a {outline:none}
+.folio-border .references {font-size:.95em;gap:1.1em}
+.folio-border .inspiration-file .references {grid-template-columns:1fr;margin-top:1.2em}
+.folio-border .inspiration-file .folio-cell {display:grid;grid-template-columns:42% 1fr;gap:1.2em}
+.folio-border .inspiration-file .folio-cell:nth-child(2) figure {order:1}
+.folio-border .inspiration-file .folio-cell figure,.folio-border .inspiration-file .folio-cell p {margin:0}
+.folio-border .context-files {display:grid;grid-template-columns:1fr 1fr;gap:calc(1.4 * var(--gap))}
+.folio-border .context-files .folio-sub {margin-top:1.55em}
+.folio-border .context-files figure {margin-top:1.3em}
+.folio-border .context-files .folio-chapter {min-width:0}
+/* Full loop first, readable explanations immediately below. */
+.folio-border .inspection-map {display:grid;grid-template-columns:5.6fr 1fr;gap:1%;align-items:start}
+.folio-border .inspection-map>div {display:grid;gap:clamp(5px,.58vw,13px)}
+.folio-border .inspection-map>div:first-child {gap:0}
+.folio-border .inspection-steps+.folio-sub {margin:1.65em 0 .85em}
+.folio-border .inspection-map+.folio-sub,.folio-border .survival+.tools,
+.folio-border .files>.folio-grid+.folio-sub,.folio-border .mesh>.folio-sub,
+.folio-border .wire>.folio-sub {margin-top:1.7em}
+.folio-border .folio-switches {gap:4px;padding:0;margin:1em 0 0;position:relative}
+.folio-border .folio-switches button {flex:auto}
+.folio-border .folio-switches button {
+  font:700 clamp(13px,.98vw,19px)/1.3 var(--display);padding:.72em 1em;
+  background:#342d2b;color:#e6dbce;border:1px solid #6e5a50;
+}
+.folio-border .folio-switches button:hover {background:#503633;color:white}
+.folio-border .folio-switches button[aria-pressed=true] {color:#fffbef;background:#863a36;border-color:#b26b5d}
+.folio-border .folio-slide {padding:clamp(20px,2.1vw,44px);background:#12111196;border:1px solid #83544d}
+.folio-border .folio-slide[hidden] {display:none}
+.folio-border .inspection-steps .folio-slide:not([hidden]) {
+  display:grid;grid-template-columns:max-content 1fr;gap:var(--gap);align-items:start;
+  background:linear-gradient(125deg,#d4dacd,#ebeadc);color:#24221c
+}
+.folio-border .inspection-steps .step-card {font:850 clamp(24px,2.4vw,48px)/1 var(--display);color:#803933;text-decoration:none}
+.folio-border .inspection-steps .folio-sub {display:grid;grid-template-columns:24% 1fr;column-gap:1.7em}
+.folio-border .inspection-steps h4 {grid-row:1/8}
+.folio-border .inspection-steps h4+p {margin:0}
+.folio-border .survival,.folio-border .tools {font-size:.95em}
+.folio-border .survival {padding:1.4em;background:#182624bf;border-block:1px solid #556059}
+.folio-border .tools {padding-top:1.3em;border-top:1px solid var(--rule)}
+.folio-border .tools h4,.folio-border .survival h4 {font-size:1.12em;text-transform:uppercase}
+/* Case files. Keep the original printed NPC dossiers, with accessible transcripts. */
+.folio-border .npc-board,.folio-border .cord,.folio-border .props,.folio-border .technical {margin-top:1.05em}
+.folio-border .npc-board .npc-copy {margin:0}
+.folio-border .npc-copy {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+}
+.folio-border .cord {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(24px,2vw,44px)}
+.folio-border .traveller {
+  position:relative;padding:1.15em 1.05em 1.35em;
+  background:linear-gradient(#191215b8,#141112df),var(--files) center/cover;
+  font-size:clamp(14px,.94vw,18px);line-height:1.4;
+  outline:1px solid #80443e;outline-offset:-4px;border:1px solid #4b2e2d;
+  box-shadow:0 5px 10px #0005;
+}
+.folio-border .traveller:not(:nth-child(4n))::after {
+  content:"";position:absolute;pointer-events:none;z-index:2;top:-1.2em;
+  left:calc(100% + clamp(12px,1vw,22px));width:10em;height:20em;
+  transform:translateX(-50%);background:var(--cord) center/contain no-repeat;
+}
+.folio-border .identity {display:grid;grid-template-columns:30% 1fr;gap:.86em;color:inherit;text-decoration:none;cursor:zoom-in}
+.folio-border .identity img {display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;outline:1px solid #774942}
+.folio-border .identity h5 {font-size:1.12em;line-height:1.1;margin:0 0 .5em}
+.folio-border .identity dl {font-size:.89em;margin:0;line-height:1.35}
+.folio-border .identity dt {display:inline;color:#cfb39c;font-weight:700;font-size:.85em;letter-spacing:.04em}
+.folio-border .identity dd {display:inline;margin:0 0 0 .44em}
+.folio-border .identity dd::after {content:"";display:block}
+.folio-border .case-title {border-top:1px solid #805145b8;padding-top:.84em;margin:1em 0 .72em;font-size:1.06em;line-height:1.2;text-wrap:balance}
+.folio-border .case-title span {color:#d38d7d;font:700 .8em var(--display);text-transform:uppercase;letter-spacing:.07em;margin-right:.4em}
+.folio-border .traveller b {display:block;color:#e2cdbb;font-weight:750}
+/* Art studio */
+.folio-border .mesh,.folio-border .wire {position:relative;isolation:isolate}
+.folio-border .mesh::before,.folio-border .wire::before {
+  content:"";position:absolute;pointer-events:none;z-index:-1;top:-7vw;right:0;
+  width:26%;height:11vw;opacity:.52;background:var(--mesh) center / 100% 140% no-repeat;
+}
+.folio-border .studio {grid-template-columns:.9fr 1.2fr}
+.folio-border .studio .folio-sub+ .folio-sub {margin-top:1.4em}
+.folio-border .studio .folio-grid,.folio-border .model-study .cj,.folio-border .broadcasts figure {margin:1em 0}
+.folio-border .scene-pairs {gap:1.15em}
+.folio-border .props {grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(10px,1vw,24px)}
+.folio-border .props figcaption {font-size:clamp(12px,.88vw,18px)}
+.folio-border .objects img {padding:0}
+.folio-border .model-study,.folio-border .broadcasts {border-top:1px solid var(--rule);padding-top:var(--gap);margin-top:calc(1.4 * var(--gap))}
+.folio-border .models {grid-template-columns:repeat(3,minmax(0,1fr));gap:1.05em}
+.folio-border .models img {max-height:clamp(185px,14vw,288px);object-fit:contain}
+.folio-border .cj {align-items:center;max-width:88%}
+.folio-border .broadcasts {gap:calc(1.4 * var(--gap))}
+.folio-border .broadcasts figure img {height:clamp(190px,20vw,400px);object-fit:contain;object-position:left center}
+.folio-border .broadcasts figure a,.folio-border .turnaround>div:first-child>figure a {outline:none}
+/* Leonid. Let the evidence accumulate in reading order. */
+.folio-border [aria-labelledby=border-showcase-leonid]>p {max-width:68ch;font-size:1.18em;font-weight:650}
+.folio-border .case-stage {grid-template-columns:minmax(0,.82fr) minmax(0,1.5fr);gap:calc(1.4 * var(--gap));border-top:1px solid var(--rule);padding-top:var(--gap);margin-top:var(--gap)}
+.folio-border .case-stage h4 {margin-bottom:.8em}
+.folio-border .case-stage .folio-grid.two figure img {aspect-ratio:16/9;object-fit:contain}
+.folio-border .case-stage .folio-grid.two figure a {background:#0e0b0b}
+.folio-border .case-stage h4 span {margin-right:.65em;color:#ce8276}
+.folio-border .case-stage .folio-grid {gap:clamp(8px,1.05vw,22px)}
+.folio-border .case-stage .folio-grid+.folio-grid {margin-top:1em}
+.folio-border .fasteners {position:relative;padding-top:clamp(55px,6vw,128px)}
+.folio-border .fasteners::before {content:"";background:var(--fasteners) center / 100% 200% no-repeat;position:absolute;z-index:1;left:33%;width:34%;top:0;height:clamp(75px,8vw,176px);pointer-events:none}
+.folio-border .evidence {padding:var(--gap);border:1px solid #65423c;background:#140e0ebd}
+.folio-border .evidence figure img {height:clamp(150px,14vw,280px);object-fit:contain}
+.folio-border .evidence figure>a {outline:none}
+.folio-border .evidence .folio-cell>p {font:650 clamp(17px,1.37vw,26px)/1.32 var(--display)}
+/* Display and production */
+.folio-border .playback {grid-template-columns:26% minmax(0,1fr)}
+.folio-border .playback .folio-grid {gap:1em}
+.folio-border .playback>div:last-child>figure {max-width:min(100%,110svh);margin-inline:auto}
+.folio-border .playback img {max-height:62svh;object-fit:contain}
+.folio-border .wire::before {background-image:var(--wire);top:-6.6vw;right:-2vw;width:42%;height:6.7vw;opacity:.75}
+.folio-border .blueprints {grid-template-columns:repeat(4,minmax(0,1fr));gap:1.9em 1.25em}
+.folio-border .technical .folio-cell {border:0;padding:0}
+.folio-border .technical h4 {font-weight:800;font-size:clamp(17px,1.24vw,24px);line-height:1.16}
+.folio-border .technical p {font-size:var(--small);margin-top:.45em}
+.folio-border .technical figure img {height:auto;max-height:none}
+.folio-border .turnaround {grid-template-columns:2.1fr 1fr;gap:var(--gap)}
+.folio-border .turnaround figure+figure,.folio-border .turnaround .folio-grid+figure {margin-top:var(--gap)}
+.folio-border .folio-viewer {font:500 16px var(--display)}
+@media(max-width:1280px) {
+  .folio-border .cord,.folio-border .blueprints {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .folio-border .traveller:nth-child(even)::after {display:none}
+  .folio-border .identity {grid-template-columns:24% 1fr}
+  .folio-border .traveller {font-size:16px}
+  .folio-border .inspiration-file .folio-cell {display:block}
+  .folio-border .inspiration-file .folio-cell figure {width:42%;float:left;margin-right:1em;margin-bottom:.6em}
+  .folio-border .props {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .folio-border .folio-cover {min-height:610px}
+}
+@media(max-width:1000px) {
+  .folio-border .folio-cover {grid-template-columns:.7fr 1.3fr}
+  .folio-border .folio-links {flex-direction:column;align-items:start}
+  .folio-border .context-files,.folio-border .inspiration-file,.folio-border .studio,.folio-border .model-study {grid-template-columns:1fr;gap:0}
+  .folio-border .inspiration-file>div:first-child figure {max-width:600px}
+  .folio-border :is(.inspiration-file,.studio,.model-study)>div+div {margin-top:var(--gap)}
+  .folio-border .inspiration-file .folio-cell {display:grid;grid-template-columns:32% 1fr}
+  .folio-border .inspiration-file .folio-cell figure {width:auto;float:none;margin:0}
+  .folio-border .context-files figure {max-width:720px}
+  .folio-border .case-stage,.folio-border .turnaround {grid-template-columns:1fr}
+  .folio-border .turnaround>div:last-child {display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+  .folio-border .turnaround figure+figure {margin:0}
+  .folio-border .turnaround .folio-grid,.folio-border .case-stage .two {grid-template-columns:1fr 1fr}
+  .folio-border .case-stage .three {grid-template-columns:repeat(3,1fr)}
+  .folio-border .npc-board {grid-template-columns:1fr}
+  .folio-border .inspection-steps .folio-sub,.folio-border .playback {display:block}
+  .folio-border .inspection-steps h4+p,.folio-border .playback>div+div {margin-top:.75em}
+}
+@media(max-width:760px) {
+  .folio-border .folio-cover {display:flex;flex-direction:column;justify-content:flex-end;align-items:start;min-height:0;padding:clamp(216px,45vw,320px) var(--edge) 28px;gap:1em}
+  .folio-border .folio-cover .checkpoint {height:clamp(290px,67vw,460px);object-position:center 44%;mask-image:linear-gradient(black 45%,transparent)}
+  .folio-border .folio-cover::before {background:linear-gradient(transparent 20%,#08080789 43%,#080807)}
+  .folio-border .bureau-stamp {font-size:12px;top:34px}
+  .folio-border .bureau-stamp img {width:56px}
+  .folio-border .folio-links {flex-direction:row;order:-1;gap:.8em 1.3em;width:100%}
+  .folio-border .folio-links img {order:-1;width:min(82%,360px);margin-right:calc(100% - min(82%,360px))}
+  .folio-border .folio-links a {font-size:14px}
+  .folio-border .folio-chapter {padding-top:3.4em}
+  .folio-border .folio-index {justify-content:flex-start}
+  .folio-border .folio-title-detail {display:block;margin:.3em 0}
+  .folio-border .folio-lettering {max-width:100%}
+  .folio-border .inspection-map,.folio-border .survival,.folio-border .tools,.folio-border .cord,
+  .folio-border .blueprints,.folio-border .broadcasts,.folio-border .evidence {grid-template-columns:1fr}
+  .folio-border .inspection-map {gap:.65em}
+  .folio-border .inspection-map>div+div {grid-template-columns:1fr 1fr}
+  .folio-border .inspection-steps .folio-slide:not([hidden]) {display:block}
+  .folio-border .step-card {float:right;margin-left:10px}
+  .folio-border .traveller::after {display:none}
+  .folio-border .npc-copy {position:static;clip-path:none;width:auto;height:auto}
+  .folio-border .npc-copy h4 {font-size:1.2em}
+  .folio-border .broadcasts figure img,.folio-border .models img {height:auto;max-height:none}
+  .folio-border .models {gap:.65em}
+  .folio-border .fasteners::before {left:15%;width:70%}
+  .folio-border .evidence figure img {height:auto;max-height:245px;object-position:left}
+  .folio-border .wire::before,.folio-border .mesh::before {display:none}
+  .folio-border .folio-grid.props {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .folio-border figcaption {overflow-wrap:anywhere}
+  .folio-border .inspiration-file .folio-cell {display:block}
+  .folio-border .inspiration-file .folio-cell figure {margin-bottom:1em}
+}
+@media(max-width:500px) {
+  .folio-border .folio-grid.props {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .folio-border .folio-grid.models {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .folio-border .folio-grid.cj,.folio-border .scene-pairs,.folio-border .turnaround>div:last-child,
+  .folio-border .case-stage .three,.folio-border .turnaround .folio-grid,.folio-border .case-stage .two {grid-template-columns:1fr}
+  .folio-border .inspection-map>div+div {grid-template-columns:1fr 1fr}
+  .folio-border .case-stage .three {grid-template-columns:1fr 1fr}
+  .folio-border .case-stage .three .folio-cell:last-child {grid-column:1/-1}
+  .folio-border .inspection-steps .step-card {font-size:19px}
+  .folio-border .folio-slide {padding:14px}
+  .folio-border .identity {grid-template-columns:30% 1fr}
+}
+
+
+
+@media(min-width:761px) {
+  .folio-border .playback:has(.night-shift) {grid-template-columns:22% minmax(0,1fr)}
+  .folio-border .night-shift {grid-template-columns:1fr 1fr;gap:clamp(8px,1.15vw,22px)}
+  .folio-border .playback .night-shift img {aspect-ratio:16/9;object-fit:contain}
+}

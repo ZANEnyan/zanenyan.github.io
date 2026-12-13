@@ -102,7 +102,7 @@ const gameReading=(()=>{
   if(project)detail.replaceChildren(project.content.cloneNode(true));
   if(gameId==='lab' && project){
    const story=detail.querySelector('.lab-story');
-   import('./lab-dot-field.js?v=2').then(({mountLabDots})=>{
+   import('./lab-dot-field.js?v=4').then(({mountLabDots})=>{
     if(story?.isConnected)mountLabDots(story);
    }).catch(error=>console.warn('L.A.B. background unavailable',error));
   }
