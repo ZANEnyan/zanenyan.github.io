@@ -1,6 +1,21 @@
 // Disc construction and surface settings adapted from Ravi Klaassens' A24 gallery.
 // The six local maps are baked from its reflection, print and track generators.
-function makeDiscFactory(T, renderer, redraw, manager, games) {
+// The environment controls Three's program variant. Start the small source map
+// alongside the case, without waiting for the printed labels or surface maps.
+function loadDiscReflection(T,renderer) {
+  let texture;
+  const ready=new Promise(resolve=>{
+    texture=new T.TextureLoader().load('assets/discs/reflection.webp',resolve,undefined,error=>{
+      console.warn('Disc reflection unavailable.',error);
+      resolve(null);
+    });
+  });
+  texture.mapping=T.EquirectangularReflectionMapping;
+  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  return {texture,ready};
+}
+
+function makeDiscFactory(T, renderer, redraw, manager, games, reflection) {
   const loader = new T.TextureLoader(manager).setPath('assets/discs/');
   function texture(file, color = false) {
     const map = loader.load(file + '.webp', redraw);
@@ -8,8 +23,6 @@ function makeDiscFactory(T, renderer, redraw, manager, games) {
     map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return map;
   }
-  const reflection = texture('reflection');
-  reflection.mapping = T.EquirectangularReflectionMapping;
   const surface = options => new T.MeshPhysicalMaterial({envMap: reflection, ...options});
   // All games share one relief on the shelf. Rotate its UV frame once, never
   // per frame or per slot. This keeps the eight orientations on one GPU texture.

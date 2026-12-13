@@ -1,7 +1,7 @@
 const cameraView = {x:0,y:0};
 
 let paint=()=>{},hitConsole=()=>{};
-async function setup(castings,studio,renderer){
+async function setup(castings,studio,renderer,reflection){
  const T=THREE;
  siteLoading.stage(2);
  const yieldToPage=()=>globalThis.scheduler?.yield ? scheduler.yield() : new Promise(resolve=>setTimeout(resolve,0));
@@ -80,7 +80,7 @@ async function setup(castings,studio,renderer){
  const browseZoom=.88;
  let zoom=0,framing=0,lid=0,powerPress=0,openPress=0,powerLight=0,insertion=0,revision=0,operating=false;
  const quickEntry=new URLSearchParams(location.search).get('entry')!=='classic';
- const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager,quickEntry);
+ const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager,reflection.texture,quickEntry);
  rack.prepare();
  manager.itemEnd('scene-setup');
  function updatePose(){
@@ -231,19 +231,24 @@ async function setup(castings,studio,renderer){
   // Map objects already exist. The driver can compile while their images load.
   siteLoading.stage(3);
   const hardwarePrograms=renderer.compileAsync(scene,cam);
+  // Match the final environment variant. The disc faces already have map
+  // objects, so case labels and print downloads need not delay compilation.
+  const discPrograms=reflection.ready.then(()=>{
+   rack.prepareTransmissionPrograms();
+   return rack.submitPrograms();
+  }).catch(error=>console.warn('Early disc compile skipped',error));
   gameReading.primeType();
   await yieldToPage();
   try{gameReading.primeWave()}catch(error){console.warn('Wave preparation deferred',error)}
-  await Promise.all([hardwarePrograms,texturesReady.then(async()=>{
-   rack.prepareTransmissionPrograms();
-   try{await rack.submitPrograms()}catch(error){console.warn('Early disc compile skipped',error)}
-  })]);
+  // Drawing too early can stall the UI on a synchronous driver wait.
+  await Promise.all([hardwarePrograms,discPrograms,texturesReady]);
   await yieldToPage();
   siteLoading.stage(4);
   const failed=await studio.maps;
   if(failed)throw failed.error;
   renderer.render(scene,cam);
   siteLoading.stage(5);
+  await yieldToPage();
   await rack.warm();
   siteLoading.stage(6);
   // Actually draw the copy shader and exercise the resolve path before interaction.
@@ -255,7 +260,7 @@ async function setup(castings,studio,renderer){
    invalidate();
   }
  } catch (error) {
-  await texturesReady;
+  await Promise.all([reflection.ready,texturesReady]);
   siteLoading.stage(4);
   const failed=await studio.maps;
   if(failed)throw failed.error;
@@ -359,7 +364,7 @@ async function setup(castings,studio,renderer){
 }
 // The two machined case mouldings are standard indexed GLB meshes.
 async function loadCastings(){
- const response=await fetch('assets/ps1-castings.glb?v=11');
+ const response=await fetch('assets/ps1-castings.glb?v=11',{priority:'high'});
  if(!response.ok)throw new Error('Unable to load case geometry');
  const data=await response.arrayBuffer(),header=new DataView(data),jsonBytes=header.getUint32(12,true);
  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,jsonBytes)));
@@ -385,8 +390,9 @@ window.ensureConsole=()=>{
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
   siteLoading.stage(1);
   try{
+   const reflection=portfolioGames.length ? loadDiscReflection(THREE,renderer) : {ready:Promise.resolve()};
    const [geometry,studio]=await Promise.all([loadCastings(),loadStudio(THREE)]);
-   await setup(geometry,studio,renderer);
+   await setup(geometry,studio,renderer,reflection);
   }catch(error){renderer.dispose();throw error}
  }).catch(error=>{
   console.warn('3D display unavailable.',error);

@@ -32,8 +32,11 @@ function buildHardware(T, scene, redraw, castings, manager) {
   });
   shape.closePath();return shape;
  }
+ function slabGeometry(shape,h,bevel){
+  const g=new T.ExtrudeGeometry(shape,{depth:h,curveSegments:64,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3});return g.rotateX(-Math.PI/2);
+ }
  function slab(shape,h,bevel,mat,x,y,z,parent){
-  const g=new T.ExtrudeGeometry(shape,{depth:h,curveSegments:64,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3});g.rotateX(-Math.PI/2);return mesh(g,mat,x,y,z,parent);
+  return mesh(slabGeometry(shape,h,bevel),mat,x,y,z,parent);
  }
  // Silkscreen and relief legends are isolated from reference artwork.
  const markings=new Map();
@@ -81,17 +84,20 @@ function buildHardware(T, scene, redraw, castings, manager) {
  const leftPin=-50,rightPin=46,guideX=56;
  // Dimension the two halves of the shoulder seam from the same plane.
  const shoulderSeam=63.5,openingRadius=84.55;
+ // All 70 slats use the same mould. The studio samples world position
+ // separately for each mesh, so sharing the vertex buffers preserves lighting.
+ const finGeometry=slabGeometry(rounded(3.6,2.2,.75),26,.46);
+ const finPositions=finGeometry.attributes.position;
+ for(let j=0;j<finPositions.count;j++){
+  finPositions.setZ(j,finPositions.getZ(j)+.042*(finPositions.getY(j)-13));
+ }
+ finGeometry.computeVertexNormals();
  for(const sign of [-1,1]){
   const name=sign<0?'Left shoulder':'Right shoulder';
   mesh(castings.get(name),shell,0,0,0).name=name;
   box(.5,25,163,shadow,sign*128.7,30,-.3);
   // Deep slats cover nearly the whole side, terminating before the rounded corners.
-  for(let i=0;i<35;i++){
-   const fin=slab(rounded(3.6,2.2,.75),26,.46,shell,sign*130.2,16.9,-80.6+i*4.72);
-   const v=fin.geometry.attributes.position;
-   for(let j=0;j<v.count;j++)v.setZ(j,v.getZ(j)+.042*(v.getY(j)-13));
-   fin.geometry.computeVertexNormals();
-  }
+  for(let i=0;i<35;i++)mesh(finGeometry,shell,sign*130.2,16.9,-80.6+i*4.72);
  }
  // In front, the two vertical seams turn over the nose of a single moulding.
  // Behind the lid there is a low cradle. The high rectangular tongue travels with the lid.

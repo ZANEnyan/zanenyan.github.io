@@ -1,4 +1,4 @@
-function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager, quickEntry=false) {
+function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager, reflection, quickEntry=false) {
   const slotCount=Math.min(4,games.length);
   const leftSlots=Math.floor(slotCount/2), rightSlots=slotCount-leftSlots-1;
   const controls = document.querySelector('#disc-controls');
@@ -140,7 +140,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   }
   function prepare() {
     if (slotCount && !items.length) {
-      const create = makeDiscFactory(T,renderer,redraw,manager,games);
+      const create = makeDiscFactory(T,renderer,redraw,manager,games,reflection);
       items = Array.from({length:slotCount},(_,index) => {
         const item = create();
         // Keep a single lighting program through the entire arc. In r160 the

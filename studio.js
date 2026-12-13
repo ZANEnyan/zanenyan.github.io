@@ -8,16 +8,17 @@ async function loadStudio(T){
  const loader=new T.TextureLoader().setPath('assets/');
  // Supply stable texture objects to the shader compiler while the large maps stream.
  let finish,visibility;
+ const lighting=Promise.all([
+  read('studio-rig.json?v=13').then(r=>r.json()),read('softbox-ltc.bin').then(r=>r.arrayBuffer()),
+  loader.loadAsync('contact-proximity.png'),loader.loadAsync('return-visibility.webp')
+ ]);
  const maps=Promise.all(['mould-finish.webp','studio-visibility.webp?v=13'].map((path,i)=>
   new Promise((resolve,reject)=>{
    const texture=loader.load(path,resolve,undefined,reject);
    if(i===0)finish=texture;else visibility=texture;
   })
  )).then(()=>null,error=>({error}));
- const [rig,table,nearFloor,returns]=await Promise.all([
-  read('studio-rig.json?v=13').then(r=>r.json()),read('softbox-ltc.bin').then(r=>r.arrayBuffer()),
-  loader.loadAsync('contact-proximity.png'),loader.loadAsync('return-visibility.webp')
- ]);
+ const [rig,table,nearFloor,returns]=await lighting;
  // Three.js r160 area-light lookup tables (Heitz, Dupuy, Hill and Neubelt).
  for(let i=0;i<2;i++){
   const data=new Uint16Array(table,i*32768,16384);
