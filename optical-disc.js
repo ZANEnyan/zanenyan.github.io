@@ -1,6 +1,6 @@
 // Disc construction and surface settings adapted from Ravi Klaassens' A24 gallery.
 // The six local maps are baked from its reflection, print and track generators.
-function makeDiscFactory(T, renderer, redraw, manager) {
+function makeDiscFactory(T, renderer, redraw, manager, games) {
   const loader = new T.TextureLoader(manager).setPath('assets/discs/');
   function texture(file, color = false) {
     const map = loader.load(file + '.webp', redraw);
@@ -11,9 +11,41 @@ function makeDiscFactory(T, renderer, redraw, manager) {
   const reflection = texture('reflection');
   reflection.mapping = T.EquirectangularReflectionMapping;
   const surface = options => new T.MeshPhysicalMaterial({envMap: reflection, ...options});
+  // All games share one relief on the shelf. Rotate its UV frame once, never
+  // per frame or per slot. This keeps the eight orientations on one GPU texture.
+  const relief=texture('print-normal');
+  relief.center.set(.5,.5);
+  relief.rotation=Math.floor(Math.random()*8)*Math.PI/4;
+  // Keep USE_MAP active even when a new project has no print or a file failed.
+  const blank=new T.DataTexture(new Uint8Array([25,25,28,255]),1,1);
+  blank.colorSpace=T.SRGBColorSpace;
+  blank.needsUpdate=true;
+  const prints=new Map();
+  for(const game of games){
+    if(!game.discPrint)continue;
+    const url='assets/discs/'+game.discPrint;
+    const img=new Image();
+    manager.itemStart(url);
+    let timer;
+    img.src=url;
+    Promise.race([img.decode(),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('Disc print timeout')),10000);
+    })]).then(()=>{
+      const map=new T.Texture(img);
+      map.name=game.id;
+      map.colorSpace=T.SRGBColorSpace;
+      map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+      map.needsUpdate=true;
+      prints.set(game.id,map);
+      renderer.initTexture(map);
+    }).catch(error=>{
+      console.warn('Using blank disc for '+game.id,error);
+      prints.delete(game.id);
+    }).finally(()=>{clearTimeout(timer);manager.itemEnd(url)});
+  }
   const face = surface({
-    color: 0x19191c, metalness: .48, roughness: .42, clearcoat: .8, clearcoatRoughness: 0,
-    roughnessMap: texture('print-roughness'), normalMap: texture('print-normal'),
+    map: blank, metalness: .48, roughness: .42, clearcoat: .8, clearcoatRoughness: 0,
+    roughnessMap: texture('print-roughness'), normalMap: relief,
     normalScale: new T.Vector2(.3, .3), envMapIntensity: .85
   });
   const back = surface({
@@ -51,6 +83,35 @@ function makeDiscFactory(T, renderer, redraw, manager) {
     [hubBand(hole,frostEdge,thickness*.979,.4,128),frost]];
   const pickGeometry = new T.CircleGeometry(1,64);
   const pickMaterial = new T.MeshBasicMaterial({visible:false, side:T.DoubleSide});
+  // One shared, bevelled foil die. Its 16 facets pick up the rack's moving lights.
+  function foilGeometry() {
+    const highlights=[0xf3f3f1,0x8f929c,0xfdfaf6,0xc4c3bc,0xfffdfa,0x878582,0xc4c3c0,0x78777a,
+      0xf7f5f0,0xbabcbf,0xfefefe,0x8a8e92,0xe8ebf1,0xbfbfbf,0xfefdfa,0x72777b];
+    const vertices=[], colors=[];
+    function vertex(i,scale,height) {
+      const radius=scale*(i%2 ? .39 : i%4 ? .87 : 1);
+      return [radius*Math.cos(i*Math.PI/8),radius*Math.sin(i*Math.PI/8),height];
+    }
+    function triangle(a,b,c,shade) {
+      vertices.push(...a,...b,...c);
+      const rgb=new T.Color(shade).toArray();
+      colors.push(...rgb,...rgb,...rgb);
+    }
+    for(let i=0;i<16;i++){
+      const edge=vertex(i,1,0), next=vertex(i+1,1,0);
+      const a=vertex(i,.92,.012), b=vertex(i+1,.92,.012);
+      const rim=i<8 ? 0xfefcf9 : 0x5a5754;
+      triangle([0,0,.052],a,b,highlights[i]);
+      triangle(edge,next,b,rim);
+      triangle(edge,b,a,rim);
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  const stamp=games.some(game=>game.featured) ? foilGeometry() : null;
   return function createDisc() {
     const disc = new T.Group();
     const front = new T.Mesh(ring, face.clone()), reverse = new T.Mesh(ring, back.clone());
@@ -63,8 +124,23 @@ function makeDiscFactory(T, renderer, redraw, manager) {
       band.rotation.x = Math.PI/2;
       disc.add(band);
     }
+    // Include the foil in the same warm-up, lighting and fade passes as the face.
+    const foil=stamp && new T.Mesh(stamp,surface({vertexColors:true,metalness:.76,
+      roughness:.24,envMapIntensity:2.05,clearcoat:.35,emissive:0x262627}));
+    if(foil){
+      foil.name='featured-foil';
+      foil.visible=false;
+      foil.scale.setScalar(.070);
+      foil.position.set(0,-.812,front.position.z+.001);
+      foil.renderOrder=1;
+      disc.add(foil);
+    }
     const pick = new T.Mesh(pickGeometry,pickMaterial);
     disc.add(pick);
-    return {disc, pick, surfaces: disc.children.slice(0,-1).map(m=>m.material)};
+    function setPrint(id,featured) {
+      front.material.map=prints.get(id) || blank;
+      if(foil)foil.visible=!!featured;
+    }
+    return {disc, pick, setPrint, surfaces: disc.children.slice(0,-1).map(m=>m.material)};
   };
 }

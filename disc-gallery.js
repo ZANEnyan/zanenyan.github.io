@@ -6,6 +6,8 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   const title = document.querySelector('#disc-title');
   const titleText = document.querySelector('#disc-name');
   const creditFields = document.querySelectorAll('#disc-credits [data-field]');
+  const featuredLabel = document.createElement('em');
+  featuredLabel.textContent='Featured Work';
   const previous = document.querySelector('#disc-prev'), next = document.querySelector('#disc-next');
   const stageLabel = stage.getAttribute('aria-label');
   const clamp = T.MathUtils.clamp, mix = T.MathUtils.lerp;
@@ -97,12 +99,14 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if(currentView==='games')gameReading.readAhead(game?.id);
     if(phase==='browsing')gameReading.planCover(game?.id);
     title.disabled=!game;
+    controls.toggleAttribute('data-featured',!!game?.featured);
     titleText.textContent=game ? game.title : 'No games available';
     title.setAttribute('aria-label',game ? 'Load '+game.title : titleText.textContent);
     for (const field of creditFields) {
       const value=game?.[field.dataset.field] ?? '';
       field.textContent=value;
-      field.parentElement.hidden=value==='';
+      if (field.dataset.field==='year' && game?.featured) field.append(featuredLabel);
+      field.parentElement.hidden=!field.textContent;
     }
     fitTitle();
   }
@@ -136,7 +140,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   }
   function prepare() {
     if (slotCount && !items.length) {
-      const create = makeDiscFactory(T,renderer,redraw,manager);
+      const create = makeDiscFactory(T,renderer,redraw,manager,games);
       items = Array.from({length:slotCount},(_,index) => {
         const item = create();
         // Keep a single lighting program through the entire arc. In r160 the
@@ -391,6 +395,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       item.step=step;
       const game=gameAt(step);
       if (item.game!==game) {
+        item.setPrint(game.id,game.featured);
         item.game=game;disc.name=game.title;disc.userData.gameId=game.id;
         item.nearness=0;item.hoverTilt.set(0,0);
         resetSweep(item);

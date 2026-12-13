@@ -1,6 +1,41 @@
 customElements.define('folio-deck', class extends HTMLElement {
   connectedCallback() {
-    if (this.querySelector('.folio-switches')) return;
+    if (this.classList.contains('dossiers')) {
+      // Reuse the same eight cards when a row changes capacity.
+      const cards = Array.from(this.querySelectorAll('.traveller'));
+      const page = this.querySelector('.folio-slide');
+      const cord = page.querySelector('.cord');
+      const phone = matchMedia('(max-width:760px)');
+      const narrow = matchMedia('(max-width:1280px)');
+      const paginate = () => {
+        const count = phone.matches ? 1 : narrow.matches ? 2 : 4;
+        const current = cards.indexOf(this.querySelector('.folio-slide:not([hidden]) .traveller'));
+        const restoreFocus = this.contains(document.activeElement);
+        const pages = [];
+        for (let i = 0; i < cards.length; i += count) {
+          const group = page.cloneNode(false);
+          const row = cord.cloneNode(false);
+          const number = n => String(n).padStart(2, '0');
+          group.dataset.label = count === 1 ? number(i+1) : 'Files ' + number(i+1) + '–' + number(i+count);
+          row.append(...cards.slice(i,i+count));
+          group.append(row);
+          pages.push(group);
+        }
+        this.replaceChildren(...pages);
+        this.setupDeck(Math.floor(Math.max(0,current)/count));
+        if (restoreFocus) this.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      };
+      this.listeners = new AbortController();
+      for (const query of [phone,narrow]) query.addEventListener('change',paginate,{signal:this.listeners.signal});
+      paginate();
+    } else if (!this.querySelector('.folio-switches')) {
+      this.setupDeck();
+    }
+  }
+  disconnectedCallback() {
+    this.listeners?.abort();
+  }
+  setupDeck(initial = 0) {
     const slides = Array.from(this.children);
     const gallery = this.classList.contains('viewfinder');
     const camp = this.classList.contains('camp-return');
@@ -35,7 +70,7 @@ customElements.define('folio-deck', class extends HTMLElement {
       controls.append(button);
       return button;
     });
-    let currentIndex = 0;
+    let currentIndex = initial;
     const select = index => {
       currentIndex = index;
       slides.forEach((slide, position) => {
@@ -121,8 +156,8 @@ customElements.define('folio-deck', class extends HTMLElement {
       });
     }
     slides.forEach((slide, index) => {
-      slide.hidden = index !== 0;
-      buttons[index].setAttribute('aria-pressed', String(index === 0));
+      slide.hidden = index !== initial;
+      buttons[index].setAttribute('aria-pressed', String(index === initial));
     });
   }
 });

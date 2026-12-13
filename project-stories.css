@@ -227,7 +227,7 @@ folio-deck{display:block}
 .folio-border .folio-switches button[aria-pressed=true] {color:#fffbef;background:#863a36;border-color:#b26b5d}
 .folio-border .folio-slide {padding:clamp(20px,2.1vw,44px);background:#12111196;border:1px solid #83544d}
 .folio-border .folio-slide[hidden] {display:none}
-.folio-border .inspection-steps .folio-slide:not([hidden]) {
+.folio-border .inspection-steps .folio-slide {
   display:grid;grid-template-columns:max-content 1fr;gap:var(--gap);align-items:start;
   background:linear-gradient(125deg,#d4dacd,#ebeadc);color:#24221c
 }
@@ -362,7 +362,7 @@ folio-deck{display:block}
   .folio-border .blueprints,.folio-border .broadcasts,.folio-border .evidence {grid-template-columns:1fr}
   .folio-border .inspection-map {gap:.65em}
   .folio-border .inspection-map>div+div {grid-template-columns:1fr 1fr}
-  .folio-border .inspection-steps .folio-slide:not([hidden]) {display:block}
+  .folio-border .inspection-steps .folio-slide {display:block}
   .folio-border .step-card {float:right;margin-left:10px}
   .folio-border .traveller::after {display:none}
   .folio-border .npc-copy {position:static;clip-path:none;width:auto;height:auto}
@@ -496,7 +496,7 @@ folio-deck{display:block}
 .folio-northcut .treeline{margin-bottom:-3vw}
 .field-story .walkthrough .folio-switches{padding:0;margin:0 0 1.6em}
 .field-story .walkthrough button{flex:1 1 0;line-height:1.45}
-.field-story .walkthrough .folio-slide:not([hidden]){display:grid;grid-template-columns:24% 1fr;gap:var(--gap);min-height:clamp(260px,23vw,485px)}
+.field-story .walkthrough .folio-slide{display:grid;grid-template-columns:24% 1fr;gap:var(--gap);min-height:clamp(260px,23vw,485px)}
 .field-story .walkthrough .folio-grid{margin-top:0;align-items:start}
 .field-story .walkthrough .folio-sub p{font-size:.95em}
 .field-story .walkthrough .folio-grid:has(>:nth-child(3):last-child){grid-template-columns:2fr 1fr}
@@ -530,7 +530,7 @@ folio-deck{display:block}
 }
 @media(max-width:1150px){
  .field-story .field-context,.field-story .valley-route{grid-template-columns:1fr 1fr}
- .field-story .walkthrough .folio-slide:not([hidden]){grid-template-columns:30% 1fr}
+ .field-story .walkthrough .folio-slide{grid-template-columns:30% 1fr}
  .field-story .shelf{font-size:1em}
  .field-story .objects,.folio-northcut .objects{grid-template-columns:repeat(4,1fr)}
  .folio-northcut .objects{grid-template-columns:repeat(5,1fr)}
@@ -541,7 +541,7 @@ folio-deck{display:block}
  .field-story .shelf img{height:auto;aspect-ratio:1.83}
  .field-story :is(.walkthrough,.camp-deck) .folio-switches{display:grid;grid-template-columns:repeat(4,1fr)}
  .field-story .camp-deck .folio-switches{grid-template-columns:repeat(5,1fr)}
- .field-story .storm-cycle,.field-story .walkthrough .folio-slide:not([hidden]){grid-template-columns:1fr;min-height:0}
+ .field-story .storm-cycle,.field-story .walkthrough .folio-slide{grid-template-columns:1fr;min-height:0}
  .field-story .storm-cycle>figure{max-width:650px;margin:auto}
  .field-story .camp-deck img{height:260px}
  .field-story .folio-grid.technical{grid-template-columns:1fr 1fr}
@@ -563,7 +563,7 @@ folio-deck{display:block}
  .field-story .walkthrough button:last-child{grid-column:span 3}
  .field-story .walkthrough .folio-grid:has(>:nth-child(3):last-child){grid-template-columns:1fr 1fr}
  .field-story .walkthrough .folio-grid:has(>:nth-child(3):last-child)>:first-child{grid-column:1/-1;grid-row:1}
- .field-story .walkthrough .folio-slide:not([hidden]){gap:0}
+ .field-story .walkthrough .folio-slide{gap:0}
  .field-story .camp-deck button{font-size:clamp(10px,2.6vw,13px);padding:.7em .15em}
  .field-story .camp-deck img{height:auto}
  .field-story .camp-premise,.field-story .ridge p{font-size:1.15em}
@@ -610,3 +610,111 @@ folio-deck{display:block}
  .field-story .folio-grid.technical:has(>:nth-child(5))>:nth-child(3){grid-column:auto}
 }
 
+/* Pin the opening only while the disc wave recedes. Direct and mobile reading
+   stay in normal flow. Keep the directory outside the hold. */
+@media(min-width:821px){
+  #game-flow:not([data-direct]) .folio-opening::after{content:"";display:block;height:40svh}
+  #game-flow:not([data-direct]) .folio-opening .folio-cover{position:sticky;top:0}
+  #game-flow[data-direct] #game-detail>article.folio-border{padding-top:0}
+  .folio-border .folio-cover{min-height:100svh}
+}
+
+/* Keep a single grid track as tall as the longest page. Inactive slides
+   contribute geometry only and stay invisible to focus and hit testing. */
+@media(min-width:961px){
+  .folio :is(.case-deck,.walkthrough,.code-pages){
+    display:grid;grid-template-columns:minmax(0,1fr);align-items:start
+  }
+  .folio :is(.case-deck,.walkthrough,.code-pages)>.folio-slide{grid-area:2/1;min-width:0}
+  .folio :is(.case-deck,.walkthrough,.code-pages)>.folio-slide[hidden]{
+    display:block!important;visibility:hidden;pointer-events:none
+  }
+  .folio :is(.inspection-steps,.walkthrough)>.folio-slide[hidden]{display:grid!important}
+  .folio-border .inspection-steps .folio-slide{align-self:stretch}
+  .folio-border .display-deck .folio-slide{align-self:stretch;display:grid;align-content:center}
+  .folio-border .playback .night-shift img{max-height:29svh}
+  .folio-border .playback>div:last-child>figure img{max-height:58svh}
+  .folio-border .display-deck .folio-slide{padding-block:2.3svh}
+  .field-story .walkthrough .folio-grid:has(>:nth-child(4)) img{max-height:30svh}
+  .field-story .walkthrough .folio-switches{margin-bottom:2svh}
+  .field-story .walkthrough .folio-slide{align-content:start;min-height:0}
+  .field-story .walkthrough .folio-grid img{max-height:54svh}
+  .field-story .walkthrough .folio-grid:has(>:nth-child(3):last-child)>:not(:first-child) img{max-height:26svh}
+}
+
+.folio-border .dossiers .folio-slide{background:none;border:0;padding:0}
+.folio-border .dossiers .folio-switches{max-width:28em}
+.folio-border .mesh>.references{max-width:none;margin-top:1em}
+.folio-border .mesh>.references .folio-cell{display:grid;grid-template-columns:45% 1fr;gap:1.1em}
+.folio-border .mesh>.references p{margin:0}
+@media(min-width:1001px){
+  .folio-border .inspection-map{width:min(100%,139svh);margin-inline:auto}
+  .folio-border .inspection-map+.folio-sub{margin-top:2svh}
+  .folio-border .inspection-steps .folio-switches{margin-top:1.3svh}
+  .folio-border .inspection-steps .folio-slide{padding:1.8svh 1.5vw}
+  .folio-border .inspection-steps .folio-sub p+p{margin-top:.28em}
+  .folio-border .inspection-steps .folio-sub{grid-template-columns:20% 1fr;column-gap:1.2em}
+  .folio-border .studio{grid-template-columns:1fr 1.13fr}
+  .folio-border .scene-pairs img{max-height:23svh}
+  .folio-border .studio .scene-pairs{margin-block:1.6svh;gap:1.5svh 1em}
+  .folio-border .studio .folio-grid+p{margin:0}
+}
+@media(min-width:1001px) and (max-height:850px){
+  .folio-border .inspection-map{width:min(100%,123svh)}
+  .folio-border .inspection-steps .folio-sub{font-size:max(15px,.93em)}
+  .folio-border .inspection-steps .folio-switches button{padding:.62em .45em}
+  .folio-border .studio{font-size:max(15px,.95em)}
+  .folio-border .scene-pairs img{max-height:21svh}
+}
+@media(max-width:1000px){
+  .folio-border .mesh>.references .folio-cell{display:block}
+  .folio-border .mesh>.references p{margin-top:.7em}
+}
+@media(max-width:600px){
+  .folio-border .mesh>.references{grid-template-columns:1fr}
+}
+
+.field-story .code-pages .folio-grid{margin-top:0}
+.field-story .code-pages .folio-switches{padding-bottom:1em}
+.folio-northcut .code-pages .folio-grid:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:961px){
+  .field-story .code-pages .technical img{max-height:48svh}
+  .folio-northcut .code-pages .technical img{max-height:39svh}
+  .folio-the-hours-before [aria-labelledby$="-gathering-and-inventory"]>.folio-sub{margin-top:1.4em;padding-top:1em}
+  .field-story [aria-labelledby$="-display"]>h3{margin-bottom:2svh}
+  .field-story [aria-labelledby$="-game-loop"]>h3{margin-bottom:2.2svh}
+  .field-story .storm-cycle>figure img{max-height:55svh!important}
+  .field-story .camp-deck img{height:min(28svh,18vw,370px)}
+  .field-story .camp-deck .folio-sub{margin-top:1.3svh}
+  .field-story .snow-notes{margin-top:1.8svh;padding-top:1.8svh}
+  .field-story .snow-notes .folio-sub p{margin-top:.42em}
+}
+@media(min-width:961px) and (min-aspect-ratio:19/10){
+  .field-story .storm-cycle>figure img{max-height:48svh!important}
+  .field-story .camp-deck img{height:23svh}
+  .field-story .camp-deck .folio-switches{padding-bottom:1svh}
+  .field-story .snow-notes{font-size:.93em}
+}
+@media(max-width:960px){
+  .folio-northcut .code-pages .folio-switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .folio-northcut .code-pages .folio-grid:has(>:nth-child(2):last-child){grid-template-columns:1fr}
+}
+@media(min-width:961px){
+  .field-story .camp-deck{display:grid;grid-template-columns:minmax(0,1fr)}
+  .field-story .camp-deck>.folio-slide{grid-area:2/1}
+  .field-story .camp-deck>.folio-slide[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+}
+@media(min-width:761px) and (max-width:1280px){
+  .folio-border .dossiers .folio-switches{max-width:40em}
+  .folio-border .dossiers .folio-switches button{padding:.72em .32em}
+  .folio-border .dossiers .identity{grid-template-columns:min(24%,15svh) 1fr}
+  .folio-border .dossiers .traveller{padding:1em;font-size:clamp(14px,2.25svh,16px)}
+}
+@media(max-width:760px){
+  .folio-border .dossiers .folio-switches{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+  .folio-border .dossiers .folio-switches button{padding:.85em 0}
+  .folio-border .playback .folio-grid.night-shift{grid-template-columns:1fr 1fr;gap:8px}
+  .folio-border .playback .night-shift img{aspect-ratio:16/9}
+}
