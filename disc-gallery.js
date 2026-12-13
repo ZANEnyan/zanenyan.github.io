@@ -64,7 +64,9 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   titleObserver.observe(titleText);
   function phaseTo(value) {
     phase = value;
+    if(value==='away')gameReading.planCover(null);
     stage.dataset.discs = value;
+    if(value==='browsing')gameReading.planCover(gameAt(Math.round(position))?.id);
     if(value==='inserting')gameReading.prepare(items[selected].game.id);
     queueNavSurfaces();
     controls.hidden = value === 'away' || value === 'entering';
@@ -83,6 +85,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     focus = Math.round(position);
     const game=gameAt(focus);
     if(currentView==='games')gameReading.readAhead(game?.id);
+    if(phase==='browsing')gameReading.planCover(game?.id);
     title.disabled=!game;
     titleText.textContent=game ? game.title : 'No games available';
     title.setAttribute('aria-label',game ? 'Load '+game.title : titleText.textContent);
@@ -221,7 +224,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   }
   function enter() {
     goal=0;
-    resetRack();entryTime=0;lidReady=false;phaseTo('entering');redraw();
+    resetRack();entryTime=0;lastFrame=document.timeline.currentTime??performance.now();lidReady=false;phaseTo('entering'); // openLid schedules the first frame
   }
   function browse() {
     if (phase==='entering') lidReady=true;
@@ -258,7 +261,10 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     }
   }
   function layoutRack(now,cameraAnimating) {
-    const dt=lastFrame ? clamp((now-lastFrame)/1000,0,.08) : 0;
+    // Advance on the browser timeline shared with the hinge. Cap exceptional
+    // tab-resume gaps, not ordinary slow frames in the 1.55 s entrance.
+    const deltaTime=lastFrame ? Math.max(0,(now-lastFrame)/1000) : 0;
+    const dt=phase==='entering' && deltaTime<.15 ? deltaTime : Math.min(deltaTime,.08);
     lastFrame=now;
     const browsingDrag = gesture?.mode==='browse';
     if (!browsingDrag) {
@@ -487,8 +493,15 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     }
   }
   function layout(cameraAnimating) {
-    if (phase==='browsing' || phase==='entering') layoutRack(performance.now(),cameraAnimating);
+    if (phase==='browsing' || phase==='entering') layoutRack(document.timeline.currentTime??performance.now(),cameraAnimating);
     else if (phase==='inserting' || phase==='ejecting') layoutInsertion();
+  }
+  // r160 derives its internal transmission target from this getter. Limit only
+  // the refracted background, never the visible canvas, textures or viewport.
+  const fullBuffer=renderer.getDrawingBufferSize;
+  function hubBuffer(v){
+    fullBuffer.call(renderer,v);
+    return v.set(Math.max(1,Math.floor(v.x*.5)),Math.max(1,Math.floor(v.y*.5)));
   }
   function drawDiscs() {
     const blend=smooth(.30,.90,progress);
@@ -496,12 +509,16 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     for (const {light,power} of studioLights) light.intensity=power*blend;
     const mapping=renderer.toneMapping, exposure=renderer.toneMappingExposure;
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mix(.86,1.05,blend);
-    const clear=renderer.autoClear;
+    const clear=renderer.autoClear, oldScale=renderer.transmissionResolutionScale;
     renderer.autoClear=false;
     try {
       if (lens!==camera) renderer.clearDepth();
+      if('transmissionResolutionScale' in renderer)renderer.transmissionResolutionScale=.5;
+      else if(T.REVISION==='160')renderer.getDrawingBufferSize=hubBuffer;
       renderer.render(discScene,lens);
     } finally {
+      if(oldScale!==undefined)renderer.transmissionResolutionScale=oldScale;
+      else if(T.REVISION==='160')renderer.getDrawingBufferSize=fullBuffer;
       renderer.autoClear=clear;
       renderer.toneMapping=mapping;renderer.toneMappingExposure=exposure;
     }
@@ -644,5 +661,8 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (detail.hidden) pick(centreSlot());
     else flow.scrollTo({top:flow.clientHeight,behavior:reduced.matches?'instant':'smooth'});
   });
-  return {prepare,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,setProgress(t){progress=t}};
+  return {prepare,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,
+    travelling:()=>phase==='entering' || phase==='inserting' || phase==='ejecting' ||
+      (phase==='browsing' && (!rackSettled() || gesture)),
+    overlay:()=>lens!==camera && (phase==='entering' || phase==='browsing' || phase==='inserting'),setProgress(t){progress=t}};
 }

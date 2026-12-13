@@ -315,6 +315,9 @@ function U(e) {
     return Math.round(e * 10) / 10
 }
 
+// Cached calibration is independent of labels, pointer and project. Never
+// retain DOM or per-frame mutable arrays here. Pe already caches the noise.
+let calibration;
 return function createSurface(e,hero,flow) {
     const s={...R,cursorReserve:.35};
     let l=0,u=0,d=0,f=0,p=0,m=0,h=0,g=0,_=0,y=0,b=0,C=0;
@@ -736,7 +739,7 @@ function Ke(e) {
         }
         return total/8;
     }
-    function measure(viewHeight){
+    function measure(viewHeight,preflight=false){
         const compact=matchMedia('(max-width:991px)').matches;
         const mobile=matchMedia('(max-width:767px)').matches;
         s.scale=mobile?160:R.scale; s.grid=mobile?20:R.grid; s.idleFps=mobile?30:R.idleFps;
@@ -745,15 +748,21 @@ function Ke(e) {
         h=matchMedia('(hover:hover) and (pointer:fine)').matches?s.cursorReserve*u:0;
         p=Math.max(s.reach*l,f+u); C=u+d; g=C+u*s.below;
         y=l-f; b=l-p; _=Math.max(0,Math.ceil((g+m+h-f)*(1+R.safety)));
-        Ae=te();
-        if(!Ae)return;
+        const key=[viewHeight,e.clientWidth,s.grid,s.scale,l,h].join('/');
+        if(!calibration || calibration.key!==key){
+            Ae=te();
+            if(!Ae)return;
+            calibration={key,crest:meanRestingCrest()};
+        }
+        if(preflight)return;
         // Anchor the contour before the lid closes; the landing transform carries it with the console.
         const crestBeforeLift=viewHeight*(matchMedia('(max-width:600px)').matches?1.022:1.062);
-        registerY=crestBeforeLift-meanRestingCrest();
+        registerY=crestBeforeLift-calibration.crest;
         // The last grid row closes the contour outside the reference artwork.
         // Stop painting inside the open region, before that closure can draw a stripe across the article.
+        Ae=te(); // Project the button guards into the translated grid once per resize.
+        if(!Ae)return;
         e.style.setProperty('--dissolve-paint-height',(registerY+ee.y0+(ee.ny-1)*ee.cell-1)+'px');
-        te(); // Project the button guards into the translated grid once per resize.
         // The blank game section reserves the reference trailer's parallax bleed
         // (its 124/96vh stage carries a 158%-high, vertically centred still).
         const bleed=Math.min(Math.floor(viewHeight*(compact?.96:1.24)*.29*R.bleedSafety),_+p+m+h-1);

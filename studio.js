@@ -6,10 +6,17 @@ async function loadStudio(T){
   return response;
  };
  const loader=new T.TextureLoader().setPath('assets/');
- const [rig,table,finish,visibility,nearFloor,returns]=await Promise.all([
+ // Supply stable texture objects to the shader compiler while the large maps stream.
+ let finish,visibility;
+ const maps=Promise.all(['mould-finish.webp','studio-visibility.webp?v=13'].map((path,i)=>
+  new Promise((resolve,reject)=>{
+   const texture=loader.load(path,resolve,undefined,reject);
+   if(i===0)finish=texture;else visibility=texture;
+  })
+ )).then(()=>null,error=>({error}));
+ const [rig,table,nearFloor,returns]=await Promise.all([
   read('studio-rig.json?v=13').then(r=>r.json()),read('softbox-ltc.bin').then(r=>r.arrayBuffer()),
-  loader.loadAsync('mould-finish.webp'),loader.loadAsync('studio-visibility.webp?v=13'),
-  loader.loadAsync('contact-proximity.png'),loader.loadAsync('return-visibility.png')
+  loader.loadAsync('contact-proximity.png'),loader.loadAsync('return-visibility.webp')
  ]);
  // Three.js r160 area-light lookup tables (Heitz, Dupuy, Hill and Neubelt).
  for(let i=0;i<2;i++){
@@ -25,7 +32,7 @@ async function loadStudio(T){
  const pixels=document.createElement('canvas');pixels.width=returns.image.width;pixels.height=returns.image.height;
  const ctx=pixels.getContext('2d');ctx.drawImage(returns.image,0,0);
  const returnPixels=ctx.getImageData(0,0,pixels.width,pixels.height).data;returns.dispose();
- return {rig,finish,visibility,nearFloor,returnPixels,pose:{value:0}};
+ return {maps,rig,finish,visibility,nearFloor,returnPixels,pose:{value:0}};
 }
 
 function installStudio(T,renderer,scene,studio){

@@ -40,7 +40,66 @@ const gameReading=(()=>{
  detail.addEventListener('focusin',prepareFocusedMedia,true);
  detail.addEventListener('click',prepareFocusedMedia,true);
 
+ let dotModule,layoutFrame=0,pending=[],coverImage,coverTimer;
+ function planCover(id){
+  clearTimeout(coverTimer);
+  if(!id){coverImage=null;return}
+  coverTimer=setTimeout(()=>{
+   if(document.hidden || navigator.connection?.saveData)return;
+   const src=document.getElementById('project-'+id)?.content.querySelector('img[fetchpriority=high]');
+   if(!src)return;
+   if(id==='lab')loadDots();
+   const img=new Image();
+   img.decoding='async';img.fetchPriority='low';
+   img.sizes=src.sizes;img.srcset=src.srcset;img.src=src.getAttribute('src');
+   coverImage=img;
+   img.decode().catch(()=>{});
+  },180);
+ }
+ // Keep the complete structure and its accessible IDs. Lay out offscreen
+ // chapters in order, at most one per frame, while the opening is visible.
+ function flushLayout(all=true){
+  cancelAnimationFrame(layoutFrame);layoutFrame=0;
+  while(pending.length){
+   pending.shift().removeAttribute('data-layout-pending');
+   if(!all)break;
+  }
+  if(pending.length)layoutFrame=requestAnimationFrame(()=>flushLayout(false));
+ }
+ function stageChapters(fragment){
+  const body=fragment.querySelector('.folio-inner') || fragment.querySelector('.lab-story');
+  if(!body)return;
+  pending=Array.from(body.children).slice(1);
+  for(const el of pending)el.setAttribute('data-layout-pending','');
+  layoutFrame=requestAnimationFrame(()=>{
+   if(pending.length)layoutFrame=requestAnimationFrame(()=>flushLayout(false));
+  });
+ }
+ flow.addEventListener('scroll',()=>{
+  if(pending.length && flow.scrollTop>0)flushLayout();
+ },{passive:true});
+ flow.addEventListener('keydown',()=>{if(pending.length)flushLayout()},true);
+
+ function loadDots(){
+  return dotModule ||= import('./lab-dot-field.js?v=4').catch(error=>{
+   dotModule=null;console.warn('L.A.B. background unavailable',error);
+  });
+ }
+ function primeWave(){
+  if(flow.clientHeight && boundary.clientWidth && !flow.hasAttribute('data-reading'))
+   createA24Dissolve(boundary,hero,flow).measure(flow.clientHeight,true);
+ }
+ // Resolve the first real project fonts while other entry work is underway.
+ function primeType(){
+  for(const font of ['500 20px "LAB Gotham"','900 30px "LAB Gotham"','500 20px "LAB Montserrat"','900 40px "LAB Montserrat"'])
+   document.fonts.load(font).catch(()=>{});
+ }
+ window.addEventListener('site-ready',()=>{
+  if(portfolioGames[0]?.id==='lab')loadDots();
+ },{once:true});
  function prepare(gameId){
+  clearTimeout(coverTimer);
+  if(gameId==='lab')loadDots();
   projectMedia.focus(gameId);
   const cover=document.getElementById('project-'+gameId)?.content.querySelector('img[fetchpriority=high]');
   if(cover)projectMedia.need(cover);
@@ -76,6 +135,7 @@ const gameReading=(()=>{
   if(!control)return;
   const chapter=document.getElementById(control.getAttribute('aria-controls'));
   if(!chapter || !detail.contains(chapter))return;
+  flushLayout();
   projectMedia.focus(detail.dataset.gameId,chapter.id);
   const firstImage=chapter.closest('section')?.querySelector(':is(img[src], [data-read-src], .lab-zoom[href]):not([aria-hidden="true"] *)');
   if(firstImage)projectMedia.need(firstImage,'chapter-jump');
@@ -99,11 +159,15 @@ const gameReading=(()=>{
   detail.dataset.gameId=gameId;
   const project=document.getElementById('project-'+gameId);
   detail.parentElement.toggleAttribute('data-project',Boolean(project));
-  if(project)detail.replaceChildren(project.content.cloneNode(true));
+  if(project){
+   const fragment=project.content.cloneNode(true);
+   if(!direct)stageChapters(fragment);
+   detail.replaceChildren(fragment);
+  }
   if(gameId==='lab' && project){
    const story=detail.querySelector('.lab-story');
-   import('./lab-dot-field.js?v=4').then(({mountLabDots})=>{
-    if(story?.isConnected)mountLabDots(story);
+   loadDots().then(module=>{
+    if(story?.isConnected)module?.mountLabDots(story);
    }).catch(error=>console.warn('L.A.B. background unavailable',error));
   }
   detail.hidden=false;
@@ -117,6 +181,8 @@ const gameReading=(()=>{
   queueNavSurfaces();
  }
  function close(){
+  clearTimeout(coverTimer);coverImage=null;
+  cancelAnimationFrame(layoutFrame);layoutFrame=0;pending=[];
   visibleObserver?.disconnect();visibleObserver=null;
   chapterObserver?.disconnect();chapterObserver=null;
   flow.removeAttribute('data-direct');
@@ -132,5 +198,5 @@ const gameReading=(()=>{
   boundary.style.removeProperty('clip-path');
   resetScrollNav();
  }
- return {prepare,open,close,readAhead:projectMedia.focus};
+ return {prepare,open,close,primeWave,primeType,planCover,readAhead:projectMedia.focus};
 })();

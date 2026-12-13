@@ -14,9 +14,9 @@ async function setup(castings,studio){
  installStudio(T,renderer,scene,studio);
  await yieldToPage();
  const floor=studioFloor(T,scene,studio);
- let loadFrame=0;
+ let loadFrame=0,mechanicalFrame=false;
  function repaintAfterLoad(){
-  if(!warming && !loadFrame)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
+  if(!warming && !mechanicalFrame && !loadFrame)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
  }
  const hw=buildHardware(T,scene,repaintAfterLoad,castings,manager);
  await yieldToPage();
@@ -106,18 +106,107 @@ async function setup(castings,studio){
   cam.lookAt(target);cam.setViewOffset(w,h,0,(.06-.03*zoom)*h,w,h);
   cam.updateProjectionMatrix();cam.updateMatrixWorld();
  }
- function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);paint()}
+ // Snapshot the fully lit, resolved hardware only while the rack lens clears
+ // depth. Restore the actual 3D depth buffer before the disc meets the spindle.
+ const plate=new T.Scene(),screenCamera=new T.Camera(),origin=new T.Vector2();
+ plate.background=scene.background;
+ const copy=new T.ShaderMaterial({
+  uniforms:{still:{value:null}},depthWrite:false,depthTest:false,toneMapped:false,
+  vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:'uniform sampler2D still; void main(){gl_FragColor=texelFetch(still,ivec2(gl_FragCoord.xy),0);}'
+ });
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),copy);quad.frustumCulled=false;plate.add(quad);
+ let still=null;
+ function invalidate(){
+  still?.dispose();still=null;copy.uniforms.still.value=null;
+ }
+ function hardware(){
+  const {width:w,height:h}=renderer.domElement;
+  const stable=lid===1 && framing===1 && zoom===browseZoom && powerLight===1 &&
+   !openPress && !powerPress && !cameraView.x && !cameraView.y && rack.overlay() &&
+   w*h<=9000000 && renderer.capabilities.isWebGL2;
+  if(!stable){invalidate();renderer.render(scene,cam);return}
+  if(still){renderer.render(plate,screenCamera);return}
+  renderer.render(scene,cam);
+  still=new T.FramebufferTexture(w,h);
+  renderer.copyFramebufferToTexture(origin,still);
+  copy.uniforms.still.value=still;
+ }
+ renderer.domElement.addEventListener('webglcontextlost',invalidate);
+ // Use the zoom and switch motion as a short benchmark for this view.
+ // A slow network or a single dropped frame must not select a lower tier.
+ let refine=false,ratio=1,activeScale=1,motionScale=1,restoreTimer=0,previousTick=0;
+ const intervals=[];
+ function setScale(scale){
+  if(activeScale===scale)return;
+  invalidate();activeScale=scale;
+  // Keep the MSAA and transmission allocations alive when changing tiers.
+  // Render to the lower-left sub-viewport. Scale only the clipped 3D canvas.
+  const c=renderer.domElement;
+  const w=Math.max(1,Math.floor(c.width*scale)),h=Math.max(1,Math.floor(c.height*scale));
+  renderer.setViewport(0,0,(w+.01)/ratio,(h+.01)/ratio);
+  c.style.transformOrigin='bottom left';
+  c.style.transform=scale===1?'':'scale('+c.width/w+','+c.height/h+')';
+ }
+ function chooseScale(){
+  if(intervals.length<10)return;
+  const sorted=intervals.slice().sort((a,b)=>a-b);
+  const p70=sorted[Math.floor(sorted.length*.7)];
+  const pixels=stage.clientWidth*stage.clientHeight*ratio*ratio;
+  motionScale=p70>=30 || (pixels>3000000 && p70>22) ? .70 : p70>=20 || (pixels>2500000 && p70>=16) ? .85 : 1;
+ }
+ function updateResolution(){
+  const idle=refine && !rack.travelling();
+  refine=false;
+  if(idle || ['seated','loaded','away'].includes(stage.dataset.discs)){
+   clearTimeout(restoreTimer);restoreTimer=0;setScale(1);return;
+  }
+  // Keep the sharp static snapshot through pickup. Avoid a second capture on click.
+  if(stage.dataset.discs==='inserting')return;
+  if(reduced.matches || motionScale===1){setScale(1);return}
+  if(rack.travelling()){
+   setScale(motionScale);
+   clearTimeout(restoreTimer);
+  }else if(activeScale===1 || restoreTimer)return;
+  restoreTimer=setTimeout(()=>{
+   restoreTimer=0;
+   if(activeScale!==1 && !rack.travelling()){
+    refine=true;repaintAfterLoad();
+   }
+  },150);
+ }
+ function resize(){
+  clearTimeout(restoreTimer);invalidate();
+  ratio=Math.min(devicePixelRatio,2);activeScale=motionScale=1;
+  intervals.length=0;previousTick=0;
+  renderer.domElement.style.transform='';renderer.setDrawingBufferSize(stage.clientWidth,stage.clientHeight,ratio);paint();
+ }
  try {
   zoom=browseZoom;framing=1;lid=1;
   updateCamera();updatePose();
   // Map objects already exist. The driver can compile while their images load.
   const hardwarePrograms=renderer.compileAsync(scene,cam);
+  gameReading.primeType();
+  await yieldToPage();
+  try{gameReading.primeWave()}catch(error){console.warn('Wave preparation deferred',error)}
   await Promise.all([hardwarePrograms,texturesReady.then(()=>rack.prepareTransmissionPrograms())]);
   await yieldToPage();
+  const failed=await studio.maps;
+  if(failed)throw failed.error;
   renderer.render(scene,cam);
   await rack.warm();
+  // Actually draw the copy shader and exercise the resolve path before interaction.
+  if(renderer.capabilities.isWebGL2){
+   still=new T.FramebufferTexture(renderer.domElement.width,renderer.domElement.height);
+   renderer.copyFramebufferToTexture(origin,still);
+   copy.uniforms.still.value=still;
+   renderer.render(plate,screenCamera);
+   invalidate();
+  }
  } catch (error) {
   await texturesReady;
+  const failed=await studio.maps;
+  if(failed)throw failed.error;
   console.warn('Continuing with on-demand shader compilation.',error);
  } finally {
   zoom=0;framing=0;lid=0;
@@ -125,21 +214,29 @@ async function setup(castings,studio){
  await yieldToPage();
  paint=(cameraAnimating=false)=>{
   updateCamera();updatePose();
-  rack.setProgress(insertion);rack.layout(cameraAnimating);renderer.render(scene,cam);rack.render();
+  updateResolution();rack.setProgress(insertion);rack.layout(cameraAnimating);hardware();rack.render();
  };
  warming=false;
  resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
  // Changing sections invalidates the entire previous camera/lid sequence.
  function animate(values,ms,token){
+  // While mechanical motion runs it owns the gallery clock, including the lid handoff.
+  if(loadFrame){cancelAnimationFrame(loadFrame);loadFrame=0}
+  mechanicalFrame=true;
   const begin=performance.now(), initial={zoom,framing,lid,powerPress,openPress,powerLight,insertion};
   return new Promise(resolve=>{
    function frame(now){
     if(token!==revision){resolve(false);return}
-    const t=Math.min(1,(now-begin)/(reduced.matches?1:ms)),f=t*t*(3-2*t);
+    if(stage.dataset.discs==='away' && currentView==='games'){
+     const dt=now-previousTick;
+     if(previousTick && dt>0 && dt<100)intervals.push(dt);
+     previousTick=now;
+    }
+    const t=T.MathUtils.clamp((now-begin)/(reduced.matches?1:ms),0,1),f=t*t*(3-2*t);
     const next=k=>values[k]===undefined?initial[k]:initial[k]+(values[k]-initial[k])*f;
     zoom=next('zoom');framing=next('framing');lid=next('lid');insertion=next('insertion');
     powerPress=next('powerPress');openPress=next('openPress');powerLight=next('powerLight');
-    paint(t<1);
+    mechanicalFrame=t<1;paint(t<1);
     if(t<1)requestAnimationFrame(frame);else resolve(true);
    }
    requestAnimationFrame(frame);
@@ -147,11 +244,12 @@ async function setup(castings,studio){
  }
  async function openLid(token,onUnlatch){
   if(!await animate({openPress:1},145,token))return false;
+  if(onUnlatch)chooseScale();
   onUnlatch?.();
   return animate({lid:1,openPress:0,framing:1},540,token);
  }
  function startBrowsing(){
-  operating=false;gamePanel.hidden=true;rack.browse();paint();
+  operating=false;gamePanel.hidden=true;rack.browse();
  }
  async function loadDisc(){
   const token=++revision;
@@ -164,6 +262,7 @@ async function setup(castings,studio){
  }
  setGameCamera=async entering=>{
   const token=++revision;
+  clearTimeout(restoreTimer);intervals.length=0;previousTick=0;refine=false;
   operating=true;gamePanel.hidden=true;rack.clear();insertion=0;
   stopSpring();drag=null;cameraView.x=0;cameraView.y=0;
   if(!entering){
@@ -240,6 +339,7 @@ function coordinate(distance){
 function stopSpring(){cancelAnimationFrame(spring);spring=0}
 function restore(){
  stopSpring();
+ if(!cameraView.x && !cameraView.y)return;
  const initial={...cameraView},start=performance.now();
  function step(now){
   const t=(now-start)/(reduced.matches?38:100), k=t>9?0:(1+t)*Math.exp(-t);
