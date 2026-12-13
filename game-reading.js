@@ -21,11 +21,11 @@ const gameReading=(()=>{
   group.removeAttribute('data-read-ahead');
   chapterObserver?.unobserve(group);
  }
- function observeMedia(){
+ function observeMedia(viewHeight=flow.clientHeight){
   chapterObserver?.disconnect();visibleObserver?.disconnect();sectionObserver?.disconnect();
   chapterObserver=new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting && detail.contains(entry.target))prepareMedia(entry.target);
-  },{root:flow,rootMargin:flow.clientHeight+'px 0px'});
+  },{root:flow,rootMargin:viewHeight+'px 0px'});
   for(const group of detail.querySelectorAll('[data-read-ahead]'))chapterObserver.observe(group);
   visibleObserver=new IntersectionObserver((entries,observer)=>{
    for(const entry of entries){
@@ -41,14 +41,14 @@ const gameReading=(()=>{
   const sections=[...detail.querySelectorAll('section[aria-labelledby]')];
   sectionObserver=new IntersectionObserver((entries,observer)=>{
    if(observer!==sectionObserver)return;
-   const line=flow.getBoundingClientRect().top+flow.clientHeight*.42;
+   const line=flow.getBoundingClientRect().top+viewHeight*.42;
    let current;
    for(let i=sections.length-1;i>=0;i--){
     const rect=sections[i].getBoundingClientRect();
     if(rect.top<=line+2 && rect.bottom>=line-2){current=sections[i];break}
    }
    if(current)projectMedia.focus(detail.dataset.gameId,current.getAttribute('aria-labelledby'));
-  },{root:flow,rootMargin:'-'+Math.floor(flow.clientHeight*.42-1)+'px 0px -'+Math.floor(flow.clientHeight*.58-1)+'px 0px'});
+  },{root:flow,rootMargin:'-'+Math.floor(viewHeight*.42-1)+'px 0px -'+Math.floor(viewHeight*.58-1)+'px 0px'});
   for(const section of sections)sectionObserver.observe(section);
  }
  function prepareFocusedMedia(event){
@@ -91,6 +91,9 @@ const gameReading=(()=>{
   if(!body)return;
   pending=Array.from(body.children).slice(1);
   for(const el of pending)el.setAttribute('data-layout-pending','');
+ }
+ function beginLayout(){
+  if(!pending.length)return;
   // Let the first cover composite settle before exposing distant sections.
   layoutDelay=setTimeout(()=>{layoutDelay=0;layoutFrame=requestAnimationFrame(()=>flushLayout(false))},320);
  }
@@ -123,7 +126,29 @@ const gameReading=(()=>{
  window.addEventListener('site-ready',()=>{
   if(portfolioGames[0]?.id==='lab')loadDots();
  },{once:true});
+ // Prepare only the selected project underneath the running 3D scene.
+ // Keep the cover laid out but inert; the wave, lift and scroll remain locked
+ // to the actual mechanical handoff. A cancelled load never opens the article.
+ let prepareFrame=0;
+ function discardPreview(){
+  cancelAnimationFrame(prepareFrame);prepareFrame=0;
+  if(!detail.hasAttribute('data-staged'))return;
+  detail.replaceChildren();
+  detail.removeAttribute('data-staged');detail.inert=false;
+  pending=[];
+ }
  function prepare(gameId){
+  discardPreview();
+  if(!reduced.matches)prepareFrame=requestAnimationFrame(()=>{
+   prepareFrame=0;
+   if(stage.dataset.discs!=='inserting' || !detail.hidden)return;
+   const project=document.getElementById('project-'+gameId);
+   if(!project)return;
+   const fragment=project.content.cloneNode(true);
+   stageChapters(fragment);
+   detail.inert=true;detail.dataset.staged=gameId;
+   detail.replaceChildren(fragment);
+  });
   clearTimeout(coverTimer);
   if(gameId==='lab')loadDots();
   projectMedia.focus(gameId);
@@ -160,7 +185,7 @@ const gameReading=(()=>{
   measure();
   if(observedHeight!==flow.clientHeight){
    observedHeight=flow.clientHeight;
-   if(flow.hasAttribute('data-reading'))observeMedia();
+   if(flow.hasAttribute('data-reading'))observeMedia(observedHeight);
   }
  }).observe(flow);
  detail.addEventListener('click',event=>{
@@ -194,11 +219,15 @@ const gameReading=(()=>{
   detail.dataset.gameId=gameId;
   const project=document.getElementById('project-'+gameId);
   detail.parentElement.toggleAttribute('data-project',Boolean(project));
-  if(project){
+  if(!direct && detail.dataset.staged===gameId){
+   detail.removeAttribute('data-staged');detail.inert=false;
+  }else if(project){
+   discardPreview();
    const fragment=project.content.cloneNode(true);
    if(!direct)stageChapters(fragment);
    detail.replaceChildren(fragment);
   }
+  if(!direct)beginLayout();
   if(gameId==='lab' && project){
    const story=detail.querySelector('.lab-story');
    const attachDots=()=>{
@@ -216,9 +245,11 @@ const gameReading=(()=>{
   }
   detail.hidden=false;
   flow.setAttribute('data-reading','');
-  observeMedia();
+  // Expose the footer before the first layout read so Lenis and the media
+  // observers see the same dimensions without an intermediate layout pass.
   updateFooter();
   flow.scrollTop=0;
+  observeMedia();
   if(!direct && hasTimeline && typeof createA24Dissolve==='function')wave=createA24Dissolve(boundary,hero,flow);
   if(!direct && !wave)boundary.style.clipPath='inset(0 0 calc(100% - 100svh) 0)';
   writeRoute('project/'+gameId);
@@ -227,6 +258,7 @@ const gameReading=(()=>{
   queueNavSurfaces();
  }
  function close(){
+  discardPreview();
   mountLife?.abort();clearTimeout(layoutDelay);clearTimeout(dotTimer);
   sectionObserver?.disconnect();sectionObserver=null;
   clearTimeout(coverTimer);coverImage=null;
@@ -246,7 +278,7 @@ const gameReading=(()=>{
   boundary.style.removeProperty('clip-path');
   resetScrollNav();
  }
- return {prepare,open,close,primeWave,primeType,planCover,readAhead:projectMedia.focus};
+ return {prepare,discardPreview,open,close,primeWave,primeType,planCover,readAhead:projectMedia.focus};
 })();
 
 window.readerReady=typeof navigateTo==='function' && typeof portfolioGames!=='undefined' && typeof hasTimeline!=='undefined';

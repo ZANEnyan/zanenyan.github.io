@@ -42,7 +42,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  const markings=new Map();
  function decal(name,w,h,x,y,z,side='top',parent=root){
   if(!markings.has(name)){
-   const texture=new T.TextureLoader(manager).load('assets/markings/'+name+'.png?v=11',redraw);
+   const texture=new T.TextureLoader(manager).load('assets/markings/'+name+'.webp?v=11',redraw);
    texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
    const ink=new T.MeshPhysicalMaterial({map:texture,roughness:.58,specularIntensity:.32,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
    markings.set(name,ink);
@@ -53,7 +53,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
   return part;
  }
  function relief(name,w,h,x,y,z,parent,strength,base){
-  const load=suffix=>new T.TextureLoader(manager).load('assets/markings/'+name+suffix+'.png',redraw);
+  const load=suffix=>new T.TextureLoader(manager).load('assets/markings/'+name+suffix+'.webp',redraw);
   const mat=base.clone();mat.map=mat.bumpMap=mat.roughnessMap=null;
   mat.normalMap=load('');mat.normalMap.anisotropy=8;mat.normalScale.set(strength,strength);
   if(name==='tablet-relief')mat.userData.tabletLetters=true;
@@ -75,7 +75,6 @@ function buildHardware(T, scene, redraw, castings, manager) {
  function ring(inner,outer,mat,x,y,z,parent=root){
   const geo=new T.RingGeometry(inner,outer,96);geo.rotateX(-Math.PI/2);return mesh(geo,mat,x,y,z,parent);
  }
- for(const x of [-102,102])for(const z of [-72,72])disk(9.25,2.6,graphite,x,1.3,z);
  slab(rounded(259,180,3.3),6.1,1.3,lower,0,3.6,0);
  slab(rounded(260,180,3.2),.37,.18,shadow,0,11.12,0);
  // The left and right shoulders are separate deep castings. Their inner
@@ -95,7 +94,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  for(const sign of [-1,1]){
   const name=sign<0?'Left shoulder':'Right shoulder';
   mesh(castings.get(name),shell,0,0,0).name=name;
-  box(.5,25,163,shadow,sign*128.7,30,-.3);
+  if(sign>0)box(.5,25,163,shadow,sign*128.7,30,-.3);
   // Deep slats cover nearly the whole side, terminating before the rounded corners.
   for(let i=0;i<35;i++)mesh(finGeometry,shell,sign*130.2,16.9,-80.6+i*4.72);
  }
@@ -150,7 +149,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
    for(let i=0;i<indices.length;i+=3)[indices[i+1],indices[i+2]]=[indices[i+2],indices[i+1]];
    side.computeVertexNormals();
   }
-  mesh(side,shell,sign*frontHalf,0,0).name='Front deck return';
+  if(sign>0)mesh(side,shell,sign*frontHalf,0,0).name='Front deck return';
   const tongue=slab(softOutline([[0,0],[3.3,0],[3.3,-31],[0,-34]],.4),.85,.12,lower,sign*frontHalf-1.65,43.1,55.2);
   tongue.name='Shoulder seam ledge';
  }
@@ -172,10 +171,6 @@ function buildHardware(T, scene, redraw, castings, manager) {
   const hole=new T.Path();hole.absarc(x,y-22,r,0,2*Math.PI,true);recessed.holes.push(hole);
  }
  mesh(new T.ExtrudeGeometry(recessed,{depth:.85,bevelEnabled:true,bevelSize:.18,bevelThickness:.18,bevelSegments:3}),lower,0,22,-89.4).name='Recessed A/V backplate';
- // Line the recess between the outer panel and the inset connector plate.
- const reveal=rounded(114.5,18.9,1.5);
- reveal.holes.push(new T.Path(rounded(112.1,16.3,1.2).getPoints(10)));
- mesh(new T.ExtrudeGeometry(reveal,{depth:2.95,bevelEnabled:true,bevelSize:.16,bevelThickness:.16,bevelSegments:3}),shell,0,22.2,-91.95).name='A/V recess reveal';
  for(const [i,x] of [-32,32].entries()){
   const module=new T.Group();module.position.y=-5.65;root.add(module);
   const flange=rounded(54.4,24.2,2.8);
@@ -210,6 +205,9 @@ function buildHardware(T, scene, redraw, castings, manager) {
  // SCPH-1000: grey formed well and stepped rear shelf, then the black
  // pickup housing directed towards the rear-left. Only the sled window is open.
  const pan=mesh(buildDiscWell(T),tray,0,0,0);pan.name='Disc well and cradle';
+ // Only the pickup and its labels are fully occluded at lid=0.
+ // Keep the pan in the scene: its edge is visible around the closed lid.
+ const insideStart=root.children.length;
  const outlines=discTrayOutlines(T);
  mesh(buildPickupDeck(T,outlines),tray,0,0,0).name='Planar pickup deck';
  const drive=new T.Group();drive.position.set(0,9.45,-2);drive.rotation.y=.80;root.add(drive);
@@ -226,18 +224,18 @@ function buildHardware(T, scene, redraw, castings, manager) {
  slab(seat,.50,.08,lower,0,32.92,0).name='Pickup seating ledge';
  const slot=rounded(13.2,46.0,1.75).getPoints(12);cover.holes.push(new T.Path(slot.map(p=>new T.Vector2(p.x-3.8,p.y+40.0))));
  slab(cover,1.88,.36,graphite,0,24.4,0,drive).name='Optical carrier';
- box(13.2,.8,46,shadow,-3.8,24.92,-40,drive);box(1,1,42,steel,-9.2,24.8,-40,drive);
+ box(13.2,.8,46,shadow,-3.8,24.92,-40,drive);
  slab(rounded(10,11,1.25),.9,.25,graphite,-3.8,25.0,-24,drive);
  disk(4.1,.8,steel,-3.8,26,-24,drive);
  const glass=new T.MeshPhysicalMaterial({color:0x162a33,metalness:0,roughness:.083,ior:1.54,iridescence:.29,iridescenceIOR:1.43,iridescenceThicknessRange:[185,270]});
  const lens=mesh(new T.SphereGeometry(3.3,24,12),glass,-3.8,26.6,-24,drive);lens.scale.y=.37;
  disk(14.9,1.55,shadow,0,36.85,-2);disk(13.4,1.4,graphite,0,38.25,-2);ring(9.6,12.7,shadow,0,38.98,-2);
  moldedDisc(6.9,3.45,graphite,0,38.65,-2);
- for(let i=0;i<3;i++){const a=i*2*Math.PI/3;mesh(new T.SphereGeometry(1.25,12,8),steel,6.2*Math.cos(a),40.55,-2+6.2*Math.sin(a))}
+ for(let i=0;i<2;i++){const a=i*2*Math.PI/3;mesh(new T.SphereGeometry(1.25,12,8),steel,6.2*Math.cos(a),40.55,-2+6.2*Math.sin(a))}
  // Recessed cross drives break the reflection in the black-oxide steel heads.
  const oxide=material(0x606063,.36),fasteners=new T.TextureLoader(manager);
- oxide.metalness=.72;oxide.map=fasteners.load('assets/screw-oxide.png',redraw);oxide.map.colorSpace=T.SRGBColorSpace;
- oxide.normalMap=fasteners.load('assets/screw-normal.png',redraw);
+ oxide.metalness=.72;oxide.map=fasteners.load('assets/screw-oxide.webp',redraw);oxide.map.colorSpace=T.SRGBColorSpace;
+ oxide.normalMap=fasteners.load('assets/screw-normal.webp',redraw);
  for(const [x,z,angle] of [[-19.74,-4.84,.24],[15.96,11.88,.77],[-22.6,-39.41,-.47]]){
   const screw=disk(1.7,.25,oxide,x,26.67,z,drive);screw.rotation.y=angle;
  }
@@ -252,7 +250,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  function sticker(name,x,z,w,h){
   const stock=material(0x8b8e8e,.38);
   stock.metalness=.80;stock.userData.silverLabel=true;stock.userData.finish=[.032,.07,.025];
-  stock.map=new T.TextureLoader(manager).load('assets/markings/'+name+'.png?v=12',redraw);stock.map.anisotropy=8;
+  stock.map=new T.TextureLoader(manager).load('assets/markings/'+name+'.webp?v=12',redraw);stock.map.anisotropy=8;
   const g=new T.PlaneGeometry(w,h,50,54),pos=g.attributes.position,uv=g.attributes.uv;
   const corner=.86;
   for(let i=0;i<pos.count;i++){
@@ -274,18 +272,9 @@ function buildHardware(T, scene, redraw, castings, manager) {
  const legendFrame=slab(rounded(45.6,10.4,.8),.095,.06,tray,0,wellFloor-.72,54.5);
  legendFrame.name='Moulded warning tablet';
  relief('tablet-relief',44,9,0,wellFloor-.54,54.5,root,.85,tray);
+ const interior=new T.Group();interior.name='Drive interior';
+ interior.add(...root.children.slice(insideStart));root.add(interior);
  const catchX=62.0,catchZ=42.0;
- const catchHousing=new T.Group();catchHousing.position.set(catchX,wellFloor,catchZ);root.add(catchHousing);
- slab(rounded(10.6,13,1.15),.45,.12,shadow,1.1,-2.6,.6,catchHousing);
- // The guide stays under the moulding. Only the tapered catch enters the opening.
- for(const side of [-1,1])slab(rounded(.85,7.0,.32),2.1,.1,lower,3.14+side*4.13,-3.1,0,catchHousing);
- // The slider rises from the lower guide. Its slanted nose emerges just
- // below the inner wall of the triangular catch opening.
- const sliderSection=softOutline([[.73,0],[2.22,0],[2.45,.4],[2.45,9.48],
-  [1.9,10.50],[.08,11.38],[-.18,11.20],[-.18,10.59],[.63,10.57],[.63,.48]],.16);
- const pawl=mesh(new T.ExtrudeGeometry(sliderSection,{depth:3.55,bevelEnabled:true,bevelSize:.09,
-  bevelThickness:.10,bevelSegments:3}),lower,catchX+1.81,27.26,catchZ-1.8);
- pawl.name='Pawl';
  // A single physical axis for the bracket bearings, spindle and lid rotation.
  const hinge=new T.Group();hinge.name='Lid';hinge.position.set(0,shaftY,shaftZ);root.add(hinge);
  function bearing(shape,length,x,y,z,parent,mat,bevel=.12){
@@ -311,8 +300,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  }
  // A dark, open-topped pocket shows where the sector disappears into the case.
  const frontOfPocket=shaftZ+19.1;
- slab(rounded(7.2,27,1.5),.75,.15,graphite,guideX,21.25,shaftZ+3.5).name='Guide floor';
- for(const side of [-1,1])slab(rounded(.75,19,.32),6.3,.12,graphite,guideX+side*4.55,22.7,shaftZ+6.3).name='Guide side';
+ slab(rounded(.75,19,.32),6.3,.12,graphite,guideX-4.55,22.7,shaftZ+6.3).name='Guide side';
  slab(rounded(6.15,.75,.3),6.45,.12,graphite,guideX,22.7,frontOfPocket).name='Guide end';
  const lidShell=new T.Group();hinge.add(lidShell);
  // Loft the circular lid and rear hinge cover as a single moulding.
@@ -400,12 +388,9 @@ function buildHardware(T, scene, redraw, castings, manager) {
   const station=x===rightPin?56.55:x;
   bearing(lug,3.45,station-1.725,0,0,hinge,shell).name='Lid lug';
  }
- // The two long flanges on the lid enclose the moving spring leg.
- // Between them the wire seats in a blind-ended groove under the cover.
+ // Keep the exposed flange of the spring groove.
  const springRail=softOutline([[-24.8,4.52],[-24.5,2.75],[-15.2,1.52],[-6.75,2.43],[-4.95,3.37],[-4.9,4.52]],.5);
- for(const x of [52.46,54.38]){
-  bearing(springRail,.66,x,0,0,hinge,shell,.075).name='Spring groove rail';
- }
+ bearing(springRail,.66,52.46,0,0,hinge,shell,.075).name='Spring groove rail';
  // A pair of lengthwise webs stiffens the cover to the left of the gear.
  // Their rounded free ends stop above the bearing. The open channel between
  // them remains visible from the front, as on the moulded underside.
@@ -455,42 +440,10 @@ function buildHardware(T, scene, redraw, castings, manager) {
  bearing(wheel,2.65,-1.325,0,0,pinion,graphite,.025).name='Damper pinion';
  const axle=disk(.72,7.3,steel,guideX,pinion.position.y,pinion.position.z);axle.rotation.z=Math.PI/2;axle.name='Follower axle';
  const ratio=pitchRadius/smallPitch;
- const coilStart=51.17,coilEnd=53.78,coilRadius=2.15;
- class ReturnSpringPath extends T.Curve {
-  constructor(angle){super();this.angle=angle}
-  getPoint(t,target=new T.Vector3()){
-   // The two legs follow their bearings. The coil winds gradually along its length.
-   let x,y,z;
-   if(t<.10){
-    const f=t/.10;x=coilStart;y=-coilRadius;z=-2.35*(1-f);
-   }else if(t<=.88){
-    const f=(t-.10)/.78,a=f*(11*Math.PI+this.angle);
-    x=T.MathUtils.lerp(coilStart,coilEnd,f);y=-coilRadius*Math.cos(a);z=coilRadius*Math.sin(a);
-   }else{
-    const f=(t-.88)/.12,dy=coilRadius+1.88*f,dz=7.4*f;
-    x=coilEnd;y=dy*Math.cos(this.angle)+dz*Math.sin(this.angle);
-    z=dz*Math.cos(this.angle)-dy*Math.sin(this.angle);
-   }
-   return target.set(x,shaftY+y,shaftZ+z);
-  }
- }
- function coilGeometry(a){return new T.TubeGeometry(new ReturnSpringPath(a),112,.16,6,false)}
- const spring=mesh(coilGeometry(0),steel,0,0,0);
- spring.name='Lid return spring';
- let lastSpringAngle=0;
- function windSpring(a){
-  if(a===lastSpringAngle)return;
-  const old=spring.geometry;spring.geometry=coilGeometry(a);old.dispose();lastSpringAngle=a;
- }
- // Retaining shoes and screw bosses sit below the fixed pan, one at each bearing.
- for(const [x,side] of [[leftPin,-1],[rightPin,1]]){
-  const bx=side<0?x-6.9:x+.9;
-  const foot=slab(rounded(10.3,18,1.2),1.35,.2,lower,bx,24.35,shaftZ+4.5);
-  foot.name='Bearing carrier';
-  for(const d of [-3.6,3.6])slab(rounded(.8,16.5,.3),2.0,.1,lower,bx+d,22.3,shaftZ+4.5);
-  disk(2.5,1.8,lower,bx,23.5,shaftZ+4.8);
-  disk(1.65,.55,steel,bx,22.37,shaftZ+4.8);
- }
+ // The return coil and lower bearing shoes are enclosed by the fixed pan.
+ // Keep the exposed bearing and anchor; the moving lid still runs on its axle.
+ const coilStart=51.17;
+ slab(rounded(10.3,18,1.2),1.35,.2,lower,rightPin+.9,24.35,shaftZ+4.5).name='Bearing carrier';
  const anchor=slab(rounded(1.25,2.2,.35),7.4,.15,lower,coilStart,32.7,shaftZ-2.9);
  anchor.name='Spring anchor';
 
@@ -595,35 +548,13 @@ function buildHardware(T, scene, redraw, castings, manager) {
  powerIndicator.name='Power indicator';
  // Japanese launch rear panel, viewed from behind: expansion, Serial I/O,
  // RCA audio/video, power output, S-video, AV Multi Out and mains inlet.
- function rearSocket(x,y,w,h,inset=0){
-  box(w+.7,h+.7,.65,shadow,x,y,-86.6+inset);
-  for(const side of [-1,1]){
-   box(.55,h+.55,4.5,graphite,x+side*w/2,y,-89+inset);
-   box(w,.55,4.5,graphite,x,y+side*h/2,-89+inset);
-  }
+ // The lens sees only the upper and outer lips through the hinge gap.
+ // Other rear contacts, silk screens and strain relief are occluded throughout.
+ for(const [x,y,w,h] of [[43,22.2,15.2,5.8],[-43,22.2,19,6],[2,26,4.6,4.8]]){
+  box(w+.7,h+.7,.65,shadow,x,y,-86.6+2.8);
+  if(x<=2)box(.55,h+.55,4.5,graphite,x-w/2,y,-89+2.8);
+  if(x>=2)box(.55,h+.55,4.5,graphite,x+w/2,y,-89+2.8);
+  box(w,.55,4.5,graphite,x,y+h/2,-89+2.8);
  }
- function rearCircle(x,y,r,h,mat,z=-93.6){
-  const m=disk(r,h,mat,x,y,z);m.rotation.x=Math.PI/2;return m;
- }
- rearSocket(93,22,57,9.8);box(48,1,1.2,graphite,93,22.1,-88.3);
- for(let i=0;i<30;i++)box(.55,1,.7,steel,69+i*1.63,21.8,-89.0);
- for(const x of [63.4,122.4])rearCircle(x,28.4,.9,.7,shadow);
- rearSocket(43,22.2,15.2,5.8,2.8);rearSocket(-43,22.2,19,6.0,2.8);
- for(const x of [43,-43])box(12,.75,1.3,lower,x,21.8,-86.5);
- for(const [x,c] of [[27,0x9b4440],[12,0xd8cebd],[-9,0xc8a34f]]){
-  rearCircle(x,21.6,4.7,3.1,steel,-90.45);
-  rearCircle(x,21.6,3.7,.62,material(c),-92.24);rearCircle(x,21.6,2.05,.40,shadow,-92.65);
- }
- rearSocket(2,26,4.6,4.8,2.8);rearCircle(2,26,1.35,.6,graphite,-90.2);
- rearCircle(-24,22,5.8,2.7,steel,-90.45);rearCircle(-24,22,4.7,.9,graphite,-92.0);
- for(const [dx,dy] of [[-1.7,1.8],[1.7,1.8],[-2,-.9],[2,-.9]])rearCircle(-24+dx,22+dy,.7,.45,shadow,-92.6);
- rearSocket(-96,23.5,18.4,11.6);
- for(const x of [-99.5,-92.5])rearCircle(x,23.5,3.5,.9,graphite,-94.4);
- decal('rear-ext',18.8,3.4,93,39,-93.35,'back');
- decal('rear-av',102,5.4,0,33.65,-93.35,'back');
- decal('rear-ac',15,3.5,-96,36,-93.35,'back');
- // The mains lead disappears into the rear inlet through a ribbed strain relief.
- box(13,8,7,graphite,-96,23.5,-97);
- for(let i=0;i<4;i++)rearCircle(-96,23.5,4.5-.15*i,1.1,graphite,-101-i*1.6);
- return {root,hinge,powerKey,openKey,powerIndicator,pawl,catchRestX:catchX+1.81,pinion,spring,windSpring,ratio,maxLidAngle};
+ return {root,hinge,powerKey,openKey,powerIndicator,interior,finGeometry,pinion,ratio,maxLidAngle};
 }

@@ -76,7 +76,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   function phaseTo(value) {
     if(value!=='browsing')resetMotion();
     phase = value;
-    if(value==='away')gameReading.planCover(null);
+    if(value==='away'){gameReading.discardPreview();gameReading.planCover(null)}
     stage.dataset.discs = value;
     if(value==='browsing')gameReading.planCover(gameAt(Math.round(position))?.id);
     if(value==='inserting')gameReading.prepare(items[selected].game.id);
@@ -87,7 +87,9 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       gameReading.open(items[selected].game.id);
       title.setAttribute('aria-label','Scroll below '+items[selected].game.title);
     } else if (!detail.hidden) gameReading.close();
-    if (!controls.hidden) fitTitle();
+    // During the flight the grid and title stay unchanged. ResizeObserver
+    // covers changes to the viewport, title text and font metrics.
+    if (value==='browsing') fitTitle();
     stage.style.cursor = '';
     stage.setAttribute('aria-label', value==='away' ? stageLabel : value==='browsing'
       ? 'Game discs. Select a side disc to center it. Select the centered disc to load it. Swipe, scroll or use the arrow keys to browse.'
@@ -625,8 +627,9 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       renderer.toneMapping=mapping;renderer.toneMappingExposure=exposure;
     }
   }
-  function render() {
-    if (phase==='away' || phase==='loaded') return;
+  function render(lid) {
+    // Conservatively below the last visible gap, in either direction of travel.
+    if (phase==='away' || phase==='loaded' || (phase==='seated' && lid<.03)) return;
     drawDiscs();
     queueNavSurfaces();
   }
@@ -678,6 +681,11 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       stage.setPointerCapture(e.pointerId);
     } else if (e.type==='pointermove') {
       if (!gesture) {
+        // The previous frame already updated all pick matrices. Keep tracking
+        // the pointer, but don't redraw an idle rack over empty space.
+        if (hover<0 && !movingSurface && !pending && rackSettled() && hitAtPointer()<0) {
+          pointerDirty=false;stage.style.cursor='grab';return;
+        }
         redraw(); return;
       }
       if (e.pointerId!==gesture.id) return;

@@ -21,7 +21,7 @@ const englishHold = 4200, fastestCut = 125, slowestCut = 720;
 const nameAsset = 'assets/wordmarks.svg?v=33#';
 let wordFrame = 0, wordTimer;
 let currentView = 'home', flight = null;
-let setGameCamera = null, gameUnavailable = false;
+let setGameCamera = null, resumeConsole = null, gameUnavailable = false;
 let directProjects=false;
 const projectButton=document.querySelector('#view-projects');
 const choices=document.querySelector('#project-choices');
@@ -258,7 +258,9 @@ function navigateTo(next){
   page.toggleAttribute('data-open',open);
   if(open)page.scrollTop=0;
  }
+ const wasInert=stage.inert;
  stage.inert=next==='contact' || next==='resume';
+ if(wasInert && !stage.inert)resumeConsole?.();
  const target=atHome?headingArt:dockArt;
  moveSignature(start,target.getBoundingClientRect(),
   previous==='home'?820:atHome?740:500);

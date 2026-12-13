@@ -8,10 +8,10 @@ window.offerReader = (reason='startup') => {
  const url='projects.html#'+reason+(project?'-'+project[1]:'');
  location.replace(url);
 };
-</script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond.woff2" crossorigin><title>Zanen Yan</title>
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond-site.woff2" crossorigin><title>Zanen Yan</title>
 <style>
-@font-face{font-family:"EB Garamond";src:url("assets/fonts/eb-garamond.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
-*{box-sizing:border-box}body{margin:0;color:#191815;background:#f6f5f4;font-family:"EB Garamond",Georgia,serif;font-weight:400;overflow:hidden}main{position:relative;height:100svh}#stage{position:absolute;inset:0;touch-action:none;cursor:grab}#stage[data-unavailable]{background:url(assets/fallback.webp?v=13) center 44%/max(100%,min(177.68svh,246vw)) auto no-repeat}#stage:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
+@font-face{font-family:"EB Garamond";src:url("assets/fonts/eb-garamond-site.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
+*{box-sizing:border-box}body{margin:0;color:#191815;background:#f6f5f4;font-family:"EB Garamond",Georgia,serif;font-weight:400;overflow:hidden}main{position:relative;height:100svh}#stage{position:absolute;inset:0;touch-action:manipulation}#stage[data-discs="browsing"]{touch-action:none;cursor:grab}#stage[data-unavailable]{background:url(assets/fallback.webp?v=13) center 44%/max(100%,min(177.68svh,246vw)) auto no-repeat}#stage[data-discs="browsing"]:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
 main{--site-nav-size:clamp(20px,1.58vw,40px)}
 nav{position:absolute;z-index:3;inset-inline:2vw;top:max(0px,calc(2.2svh - 10px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;font-size:var(--site-nav-size);pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -51,6 +51,7 @@ main[data-flying] :is(h1,#home) svg{visibility:hidden}
 #game-flow[data-reading] #game-landing{transform:translateY(calc(-1 * var(--game-lift)))}
 #game-boundary{position:relative;height:100svh;background:#f6f5f4;pointer-events:auto}
 #game-flow[data-reading] #game-boundary{height:calc(100% + 32svh)}
+#game-detail[hidden][data-staged]{display:block!important;visibility:hidden;opacity:0;pointer-events:none;contain:layout paint}
 #game-detail [data-layout-pending]{display:none!important}
 #game-detail{position:absolute;inset:0;background:#e2ded8;touch-action:pan-y pinch-zoom}
 nav{transition:translate 300ms ease-out}
@@ -163,7 +164,7 @@ main,#site-loader,#boot-help,.requested-pdf{display:none!important}
 </div>
 <main data-view="home">
 <div id="game-flow" tabindex="-1"><div id="game-track"><div id="game-landing"><div id="game-boundary" data-nav-surface="light"><div id="game-hero">
-<div id="stage" tabindex="0" role="region" aria-label="PlayStation. Drag in any direction to look around. Click the console or choose Games to open the lid."></div>
+<div id="stage" tabindex="0" role="region" aria-label="PlayStation. Click the console or choose Games to open the lid."></div>
 <div id="disc-controls" role="group" aria-label="Game discs" hidden>
   <button type="button" class="disc-step" id="disc-prev" aria-label="Previous disc">‹</button>
   <button type="button" id="disc-title" aria-live="polite"><span id="disc-name"></span></button>
@@ -1017,7 +1018,7 @@ main,#site-loader,#boot-help,.requested-pdf{display:none!important}
 <script src="lab-runners.js?v=3"></script>
 <script src="lab-scene-gallery.js?v=4"></script>
 <script src="lab-replay.js?v=1"></script>
-<script src="lab-asset-rail.js?v=1"></script>
+<script src="lab-asset-rail.js?v=2"></script>
 <script src="lab-display.js?v=1"></script>
-<script defer src="assets/three.min.js"></script><script defer src="disc-well.js?v=13.0"></script><script defer src="hardware.js?v=28"></script><script defer src="studio.js?v=29"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=46" onerror="offerReader('error')"></script><script src="a24-dissolve.js?v=40"></script><script src="lab-protocol.js?v=3"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=53" onerror="offerReader('error')"></script><script defer src="optical-disc.js?v=28"></script><script defer src="disc-gallery.js?v=48"></script><script defer src="scene.js?v=46" onerror="if(window.readerReady && typeof siteLoading!=='undefined'){gameUnavailable=true;showProjectAccess();siteLoading.finish(Promise.resolve())}else offerReader('error')"></script></body></html>
+<script defer src="assets/three.min.js"></script><script defer src="disc-well.js?v=13.0"></script><script defer src="hardware.js?v=30"></script><script defer src="studio.js?v=32"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=47" onerror="offerReader('error')"></script><script src="a24-dissolve.js?v=40"></script><script src="lab-protocol.js?v=3"></script><script src="lab-route.js?v=4"></script><script src="game-reading.js?v=55" onerror="offerReader('error')"></script><script defer src="optical-disc.js?v=28"></script><script defer src="disc-gallery.js?v=51"></script><script defer src="scene.js?v=51" onerror="if(window.readerReady && typeof siteLoading!=='undefined'){gameUnavailable=true;showProjectAccess();siteLoading.finish(Promise.resolve())}else offerReader('error')"></script></body></html>
 

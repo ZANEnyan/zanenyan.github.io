@@ -98,7 +98,8 @@ customElements.define('lab-asset-rail', class extends HTMLElement {
       wheelTimer = setTimeout(() => snap(Math.round(position)), 120);
     }, {...options, passive: false});
 
-    measure();
+    // The resize observer will measure a staged rail as soon as it has a box.
+    if (!this.closest('[data-layout-pending]')) measure();
     const observer = new ResizeObserver(measure);
     observer.observe(rail);
     this.cleanup = () => {

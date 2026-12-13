@@ -10,9 +10,11 @@ async function loadStudio(T){
  let finish,visibility;
  const lighting=Promise.all([
   read('studio-rig.json?v=13').then(r=>r.json()),read('softbox-ltc.bin').then(r=>r.arrayBuffer()),
-  loader.loadAsync('contact-proximity.png'),loader.loadAsync('return-visibility.webp')
+  loader.loadAsync('contact-proximity.webp'),loader.loadAsync('return-visibility.webp')
  ]);
- const maps=Promise.all(['mould-finish.webp','studio-visibility.webp?v=13'].map((path,i)=>
+ // The 3D renderer is capped at a 1080p pixel budget on every display.
+ // This is the original finish's first GPU mip, including its tint channel.
+ const maps=Promise.all(['mould-finish-512.webp','studio-visibility.webp?v=13'].map((path,i)=>
   new Promise((resolve,reject)=>{
    const texture=loader.load(path,resolve,undefined,reject);
    if(i===0)finish=texture;else visibility=texture;
@@ -263,4 +265,88 @@ function studioFloor(T,scene,studio){
  const floor=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),mat);
  floor.rotation.x=-Math.PI/2;floor.position.set((x0+x1)/2,.02,(z0+z1)/2);
  floor.renderOrder=-2;scene.add(floor);return floor;
+}
+
+// Install once after finishHardware(), before any renderer.compile* calls.
+// updateVents(cam) runs after cam.updateMatrixWorld(), before renderer.render().
+function batchVentRows(T, hw, renderer) {
+  const skip = () => {};
+  if (!renderer.capabilities.isWebGL2 || T.REVISION!=='160' || !hw.finGeometry) return skip;
+  const fins = hw.root.children.filter(m => m.geometry === hw.finGeometry);
+  const shell = fins[0]?.material;
+  // Preserve traversal order for baked lighting, hidden meshes and raycasting.
+  // Only the 70 stationary, identical, translation-only parts are supported.
+  const rows = [-1, 1].map(sign => fins.filter(m => sign*m.position.x > 0));
+  if (rows.some(r => r.length !== 35) || hw.finGeometry.attributes.returnAmbient ||
+      fins.some(m => !m.visible || m.material !== shell || m.quaternion.w !== 1 ||
+        m.scale.x !== 1 || m.scale.y !== 1 || m.scale.z !== 1)) return skip;
+
+  // A regular Mesh with instanced attributes does not add USE_INSTANCING
+  // to the program cache key in r160. Patch every user of the same studio key.
+  const key = shell.customProgramCacheKey(), materials = new Set();
+  hw.root.traverse(m => {
+    if (m.isMesh && m.material.customProgramCacheKey() === key) materials.add(m.material);
+  });
+  // All variants sharing the patched sources must also share the same key.
+  for (const mat of materials) {
+    mat.customProgramCacheKey = () => key + '-vent-rows';
+    const compile = mat.onBeforeCompile;
+    mat.onBeforeCompile = function(shader, renderer) {
+      compile.call(this, shader, renderer);
+      const project = T.ShaderChunk.project_vertex.replace('modelViewMatrix', 'rowMV');
+      // Non-instanced draws and the first slat use the usual uniform matrices.
+      shader.vertexShader = 'attribute vec3 ventWorld,ventEye;\n' + shader.vertexShader
+        .replace('#include <project_vertex>', `
+          mat4 rowMV = modelViewMatrix, rowModel = modelMatrix;
+          if (gl_InstanceID != 0) {
+            rowMV[3].xyz = ventEye;
+            rowModel[3].xyz = ventWorld;
+          }
+          ${project}`)
+        .replace('studioP=(modelMatrix*', 'studioP=(rowModel*');
+    };
+  }
+
+  // Each row reuses the original vertex arrays. The source meshes remain
+  // in the hierarchy, so the existing hardware raycast sees each real slat.
+  hw.root.updateWorldMatrix(true, true);
+  const buffers = rows.map(row => {
+    const g = new T.InstancedBufferGeometry(), base = hw.finGeometry;
+    for (const [name, attr] of Object.entries(base.attributes)) g.setAttribute(name, attr);
+    g.setIndex(base.index);
+    g.instanceCount = row.length;
+    const world = new T.InstancedBufferAttribute(new Float32Array(row.length*3), 3);
+    const eye = new T.InstancedBufferAttribute(new Float32Array(row.length*3), 3);
+    eye.setUsage(T.DynamicDrawUsage);
+    g.setAttribute('ventWorld', world);
+    g.setAttribute('ventEye', eye);
+    const xyz = new T.Vector3();
+    base.computeBoundingBox();
+    g.boundingBox = new T.Box3();
+    row.forEach((m,i) => {
+      xyz.setFromMatrixPosition(m.matrixWorld);
+      world.setXYZ(i, xyz.x, xyz.y, xyz.z);
+      xyz.subVectors(m.position, row[0].position);
+      g.boundingBox.union(base.boundingBox.clone().translate(xyz));
+      if (i) m.visible = false;
+    });
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
+    row[0].geometry = g;
+    return {row, eye};
+  });
+  const previous = new T.Matrix4(), mv = new T.Matrix4();
+  return function updateVents(camera) {
+    const view = camera.matrixWorldInverse;
+    if (previous.equals(view)) return;
+    previous.copy(view);
+    for (const {row, eye} of buffers) {
+      // Match Object3D.modelViewMatrix before rounding to Float32. Adding
+      // offsets to a pre-rounded eye-space origin changes edge pixels.
+      for (let i = 0; i < row.length; i++) {
+        const e = mv.multiplyMatrices(view, row[i].matrixWorld).elements;
+        eye.setXYZ(i, e[12], e[13], e[14]);
+      }
+      eye.needsUpdate = true;
+    }
+  };
 }

@@ -10,7 +10,10 @@ customElements.define('lab-route', class extends HTMLElement {
     let distance = 0;
     let progress = 0;
     let entry = 0;
-    let previousY = scroller.scrollTop;
+    // A staged route has no layout box yet. Its existing ResizeObserver
+    // measures both rows before paint when the chapter becomes visible.
+    const staged = Boolean(this.closest('[data-layout-pending]'));
+    let previousY = staged ? 0 : scroller.scrollTop;
 
     // One unit of progress takes the travelling diagram from the upper row to the lower.
     // Reserve a short interval at the destination before revealing the upper copy.
@@ -72,7 +75,7 @@ customElements.define('lab-route', class extends HTMLElement {
       update();
     };
     this.classList.add('has-route-scroll');
-    measure();
+    if (!staged) measure();
     this.controller = new AbortController();
     const options = {passive:true, signal:this.controller.signal};
     (panel || window).addEventListener('scroll', () => {

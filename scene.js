@@ -1,5 +1,3 @@
-const cameraView = {x:0,y:0};
-
 let paint=()=>{},hitConsole=()=>{};
 async function setup(castings,studio,renderer,reflection){
  const T=THREE;
@@ -22,6 +20,7 @@ async function setup(castings,studio,renderer,reflection){
  const hw=buildHardware(T,scene,repaintAfterLoad,castings,manager);
  await yieldToPage();
  finishHardware(T,hw,studio);
+ const updateVents=batchVentRows(T,hw,renderer);
  const homeYaw=.39,homePitch=.55;
  const right=new T.Vector3(Math.cos(homeYaw),0,-Math.sin(homeYaw)),forward=new T.Vector3(Math.sin(homeYaw),0,Math.cos(homeYaw));
  function fromPhoto(x,y,h){
@@ -85,11 +84,9 @@ async function setup(castings,studio,renderer,reflection){
  manager.itemEnd('scene-setup');
  function updatePose(){
   studio.pose.value=lid;
-  const rise=Math.min(1,lid/.0025),clear=Math.max(0,1-lid/.085);
-  hw.pawl.position.x=hw.catchRestX+1.9*Math.max(openPress,rise*clear);
+  hw.interior.visible=lid>0;
   hw.hinge.rotation.x=-lid*hw.maxLidAngle;
   hw.pinion.rotation.x=lid*hw.maxLidAngle*hw.ratio;
-  hw.windSpring(lid*hw.maxLidAngle);
   hw.powerKey.setPress(powerPress);
   hw.openKey.setPress(openPress);
   hw.powerIndicator.material.emissiveIntensity=1.7*powerLight;
@@ -98,15 +95,15 @@ async function setup(castings,studio,renderer,reflection){
   const w=stage.clientWidth,h=stage.clientHeight;
   const homeW=Math.min(3778,Math.max(1440,w*4)),closeW=Math.max(350,350*w/h);
   const width=homeW*Math.pow(closeW/homeW,zoom),height=width*h/w;
-  const yaw=T.MathUtils.lerp(homeYaw,T.MathUtils.degToRad(26.6),zoom)-cameraView.x*.61;
-  const pitch=T.MathUtils.lerp(homePitch,T.MathUtils.degToRad(33.5),zoom)+cameraView.y*.31;
+  const yaw=T.MathUtils.lerp(homeYaw,T.MathUtils.degToRad(26.6),zoom);
+  const pitch=T.MathUtils.lerp(homePitch,T.MathUtils.degToRad(33.5),zoom);
   const target=new T.Vector3(0,25+zoom*framing*36,0);
   // Distance and orientation were fitted against the early console product photograph.
   const distance=25000*Math.pow(2262/25000,zoom);
   cam.fov=T.MathUtils.radToDeg(2*Math.atan(height/(2*distance)));cam.aspect=w/h;cam.near=Math.max(4,distance*.10);
   cam.position.set(distance*Math.cos(pitch)*Math.sin(yaw),distance*Math.sin(pitch),distance*Math.cos(pitch)*Math.cos(yaw)).add(target);
   cam.lookAt(target);cam.setViewOffset(w,h,0,(.06-.03*zoom)*h,w,h);
-  cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();updateVents(cam);
  }
  // Snapshot the fully lit, resolved hardware only while the rack lens clears
  // depth. Restore the actual 3D depth buffer before the disc meets the spindle.
@@ -125,8 +122,8 @@ async function setup(castings,studio,renderer,reflection){
  function hardware(){
   const {width:w,height:h}=renderer.domElement;
   const stable=lid===1 && framing===1 && zoom===browseZoom && powerLight===1 &&
-   !openPress && !powerPress && !cameraView.x && !cameraView.y && rack.overlay() &&
-   w*h<=9000000 && renderer.capabilities.isWebGL2;
+   !openPress && !powerPress && rack.overlay() &&
+   renderer.capabilities.isWebGL2;
   if(!stable){invalidate();renderer.render(scene,cam);return}
   // Reuse the sharper capture when a hover starts. Only recapture on an
   // upgrade or a camera/pose change. Texture coordinates follow the viewport.
@@ -167,8 +164,7 @@ async function setup(castings,studio,renderer,reflection){
   if(intervals.length<10){if(intervals.length>=4)tier=2;return}
   const sorted=intervals.slice().sort((a,b)=>a-b);
   const p70=sorted[Math.floor(sorted.length*.7)];
-  const pixels=stage.clientWidth*stage.clientHeight*ratio*ratio;
-  tier=p70>=30 || (pixels>3000000 && p70>22) ? 2 : p70>=20 || (pixels>2500000 && p70>=16) ? 1 : 0;
+  tier=p70>=30 ? 2 : p70>=20 ? 1 : 0;
  }
  function adapt(now){
   const dt=now-drawTime;
@@ -218,12 +214,17 @@ async function setup(castings,studio,renderer,reflection){
    }
   },205);
  }
+ // Cap the 3D buffer alone. Camera framing, hit testing and HTML keep the
+ // full CSS viewport. A sub-1 pixel ratio is intentional on large displays.
+ const maxLongEdge=1920,maxShortEdge=1080;
  function resize(){
   clearTimeout(restoreTimer);restoreTimer=0;invalidate();resetSample();
   renderer.domElement.style.transform='';
-  ratio=Math.min(devicePixelRatio,2);activeScale=1;
+  const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+  ratio=Math.min(devicePixelRatio || 1,2,maxLongEdge/Math.max(w,h),maxShortEdge/Math.min(w,h));
+  activeScale=1;
   intervals.length=0;previousTick=0;
-  renderer.setDrawingBufferSize(stage.clientWidth,stage.clientHeight,ratio);paint();
+  renderer.setDrawingBufferSize(w,h,ratio);paint();
  }
  try {
   zoom=browseZoom;framing=1;lid=1;
@@ -269,9 +270,15 @@ async function setup(castings,studio,renderer,reflection){
   zoom=0;framing=0;lid=0;
  }
  await yieldToPage();
+ // Let the return animation finish logically behind an opaque text page.
+ // Restore the latest pose before the next fade in, including after a resize.
+ let suspended=false;
+ resumeConsole=()=>{if(suspended){suspended=false;paint()}};
  paint=(cameraAnimating=false)=>{
+  if(suspended)return;
+  if(stage.inert && getComputedStyle(stage).opacity==='0'){suspended=true;return}
   updateCamera();updatePose();
-  rack.setProgress(insertion);rack.layout(cameraAnimating);updateResolution();hardware();rack.render();
+  rack.setProgress(insertion);rack.layout(cameraAnimating);updateResolution();hardware();rack.render(lid);
  };
  warming=false;
  resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
@@ -321,7 +328,7 @@ async function setup(castings,studio,renderer,reflection){
   const token=++revision;
   clearTimeout(restoreTimer);restoreTimer=0;intervals.length=0;previousTick=0;refine=false;holdUntil=0;resetSample();
   operating=true;gamePanel.hidden=true;rack.clear();insertion=0;
-  stopSpring();drag=null;cameraView.x=0;cameraView.y=0;
+  consolePress=null;
   if(!entering){
    if(await animate({lid:0,powerPress:0,openPress:0,powerLight:0,zoom:0,framing:0},630,token))operating=false;
    return;
@@ -405,52 +412,21 @@ if(typeof siteLoading!=='undefined' && window.readerReady){
  const direct=portfolioGames.some(g=>location.hash==='#project/'+g.id);
  siteLoading.finish(direct?Promise.resolve():window.ensureConsole());
 }else offerReader();
-let drag=null, spring=0;
-function coordinate(distance){
- // The slope decreases continuously as travel increases in any direction.
- return 1/(Math.min(stage.clientWidth,stage.clientHeight)*.32+distance);
-}
-function stopSpring(){cancelAnimationFrame(spring);spring=0}
-function restore(){
- stopSpring();
- if(!cameraView.x && !cameraView.y)return;
- const initial={...cameraView},start=performance.now();
- function step(now){
-  const t=(now-start)/(reduced.matches?38:100), k=t>9?0:(1+t)*Math.exp(-t);
-  cameraView.x=initial.x*k;cameraView.y=initial.y*k;paint();
-  if(k)spring=requestAnimationFrame(step);
- }
- spring=requestAnimationFrame(step);
-}
+// Click or tap the console, but never turn a scroll or drag into a selection.
+// The rack owns its own drag and spin gestures during browsing.
+let consolePress=null;
 stage.onpointerdown=e=>{
- if(e.button!==0||drag)return;
- if(currentView==='games' && stage.dataset.discs!=='loaded')return;
- stopSpring();
- const radius=Math.hypot(cameraView.x,cameraView.y),scale=Math.min(stage.clientWidth,stage.clientHeight)*.32/(1-radius);
- drag={downX:e.clientX,downY:e.clientY,moved:false,x:e.clientX-cameraView.x*scale,y:e.clientY-cameraView.y*scale,id:e.pointerId};
+ if(e.button!==0 || !e.isPrimary || stage.inert ||
+    (currentView!=='home' && stage.dataset.discs!=='loaded'))return;
+ consolePress={id:e.pointerId,x:e.clientX,y:e.clientY};
  stage.setPointerCapture(e.pointerId);
 };
 stage.onpointermove=e=>{
- if(drag?.id!==e.pointerId)return;
- if(Math.hypot(e.clientX-drag.downX,e.clientY-drag.downY)>5)drag.moved=true;
- if(currentView==='games' && e.pointerType==='touch')return;
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=coordinate(Math.hypot(dx,dy));
- cameraView.x=dx*k;cameraView.y=dy*k;paint();
+ if(consolePress?.id===e.pointerId && Math.hypot(e.clientX-consolePress.x,e.clientY-consolePress.y)>5)
+  consolePress=null;
 };
-function release(e){if(drag?.id===e.pointerId){const click=e.type==="pointerup" && !drag.moved;drag=null;restore();if(click)hitConsole(e)}}
-stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=release;
-stage.onkeydown=e=>{
- if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home'].includes(e.key))return;
- if(currentView==='games')return;
- e.preventDefault();stopSpring();
- if(e.key==='Home'){restore();return}
- const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
- cameraView.x+=dx*.12;cameraView.y+=dy*.12;
- const m=Math.max(1,Math.hypot(cameraView.x,cameraView.y)/.94);cameraView.x/=m;cameraView.y/=m;paint();
+stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+ if(consolePress?.id!==e.pointerId)return;
+ const start=consolePress;consolePress=null;
+ if(e.type==='pointerup' && Math.hypot(e.clientX-start.x,e.clientY-start.y)<=5)hitConsole(e);
 };
-stage.onkeyup=e=>{if(e.key.startsWith('Arrow'))restore()};
-stage.onblur=()=>{if(!drag)restore()};
-
-
-
-
