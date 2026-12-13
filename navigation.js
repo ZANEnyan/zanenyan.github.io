@@ -71,7 +71,9 @@ function setReadingScroll(panel){
  readingScroll?.destroy();readingScroll=null;
  if(!wrapper)return;
  const coarse=matchMedia('(pointer:coarse)').matches;
- readingScroll=new Lenis({wrapper,content:wrapper,lerp:coarse?1:.165,
+ // Staged chapters change scrollHeight without resizing the fixed viewport.
+ // Read the live limit so the wheel and chapter links can reach the footer.
+ readingScroll=new Lenis({wrapper,content:wrapper,naiveDimensions:true,lerp:coarse?1:.165,
   wheelMultiplier:coarse?1:1.25,touchMultiplier:1,allowNestedScroll:true});
  readingScroll.on('scroll',ScrollTrigger.update);
  gsap.ticker.add(tickReadingScroll);
