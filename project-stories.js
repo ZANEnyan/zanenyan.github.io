@@ -2,6 +2,10 @@ customElements.define('folio-deck', class extends HTMLElement {
   connectedCallback() {
     if (this.querySelector('.folio-switches')) return;
     const slides = Array.from(this.children);
+    const gallery = this.classList.contains('viewfinder');
+    const camp = this.classList.contains('camp-return');
+    const map = this.closest('.valley-route');
+    const locations = map ? slides.map(s => s.querySelector('.route-location').textContent) : [];
     const controls = document.createElement('div');
     controls.className = 'folio-switches';
     controls.setAttribute('role', 'group');
@@ -10,34 +14,112 @@ customElements.define('folio-deck', class extends HTMLElement {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = slide.dataset.label;
+      if (gallery || camp) {
+        const preview = slide.querySelector('img').cloneNode();
+        preview.alt = '';
+        preview.loading = 'lazy';
+        button.prepend(preview);
+        button.setAttribute('aria-label', (index+1) + ' · ' + slide.dataset.label);
+        if (gallery) {
+          const caption = document.createElement('figcaption');
+          caption.textContent = slide.dataset.label;
+          slide.querySelector('figure').append(caption);
+        }
+      }
+      if (map) {
+        button.dataset.place = locations[index];
+        button.setAttribute('aria-label', (index+1)+' · '+locations[index]+' · '+slide.dataset.label);
+        button.title = slide.dataset.label;
+      }
       button.addEventListener('click', () => select(index));
       controls.append(button);
       return button;
     });
+    let currentIndex = 0;
     const select = index => {
+      currentIndex = index;
       slides.forEach((slide, position) => {
         slide.hidden = position !== index;
         buttons[position].setAttribute('aria-pressed', String(position === index));
       });
       const image = slides[index].querySelector('img');
       if (image) window.projectMedia?.need(image, this.getAttribute('aria-label'));
-      const map = this.closest('.valley-route');
       if (map) {
-        for (const marker of map.querySelectorAll('.map-stop')) {
-          marker.hidden = marker.dataset.stop !== slides[index].querySelector('.route-location').textContent;
+        map.dataset.step = index;
+        map.parentElement.querySelector('h3').dataset.progress =
+          [index+1,slides.length].map(n=>String(n).padStart(2,'0')).join(' / ');
+        for (const marker of map.querySelectorAll('.map-stop, .map-jump')) {
+          const active = marker.dataset.stop === locations[index];
+          if (marker.matches('.map-stop')) marker.hidden = !active;
+          else marker.setAttribute('aria-pressed',String(active));
         }
       }
     };
     controls.addEventListener('keydown', event => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key) &&
+          !(map && ['ArrowUp','ArrowDown'].includes(event.key))) return;
       const index = buttons.indexOf(event.target);
       if (index < 0) return;
       event.preventDefault();
-      const next = (index + (event.key === 'ArrowLeft' ? -1 : 1) + slides.length) % slides.length;
+      const next = (index + (['ArrowLeft','ArrowUp'].includes(event.key) ? -1 : 1) + slides.length) % slides.length;
       buttons[next].focus();
       select(next);
     });
     this.prepend(controls);
+    if (map) {
+      map.dataset.step = 0;
+      map.parentElement.querySelector('h3').dataset.progress =
+        '01 / ' + String(slides.length).padStart(2,'0');
+      for (const marker of map.querySelectorAll('.map-stop')) {
+        const place = marker.dataset.stop;
+        const jump = document.createElement('button');
+        jump.className = 'map-jump';
+        jump.type = 'button';
+        jump.style.cssText = marker.style.cssText;
+        jump.dataset.stop = place;
+        const visits = locations.flatMap((name,i) => name === place ? [i] : []);
+        jump.dataset.visits = visits.map(i=>String(i+1).padStart(2,'0')).join(' / ');
+        jump.textContent = place;
+        const label = place + ' · ' + visits.map(i => slides[i].dataset.label).join(' / ');
+        jump.setAttribute('aria-label',label);
+        jump.title = label;
+        jump.setAttribute('aria-pressed',String(locations[0] === place));
+        jump.addEventListener('click',() => {
+          const current = visits.indexOf(Number(map.dataset.step));
+          select(visits[(current+1) % visits.length]);
+        });
+        marker.after(jump);
+      }
+    }
+    if (map || gallery || camp) this.setAttribute('aria-live','polite');
+    if (map || camp) {
+      for (const direction of [-1,1]) {
+        const arrow = document.createElement('button');
+        arrow.type='button';
+        arrow.className='field-arrow '+(direction<0?'prev':'next');
+        arrow.setAttribute('aria-label',(direction<0?'Previous ':'Next ')+(map?'stop':'scene'));
+        arrow.textContent=direction<0?'⟵':'⟶';
+        arrow.addEventListener('click',()=>select((currentIndex+direction+slides.length)%slides.length));
+        this.append(arrow);
+      }
+    }
+    if (map || this.classList.contains('camp-deck')) {
+      // Each link opens the exact sequence that contains the featured screenshot.
+      const targets = map ? [0,1,2,3,4,5,6] : [4,0,1,3,3];
+      slides.forEach((slide, index) => {
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'sequence-jump';
+        jump.textContent = 'View sequence ↓';
+        jump.addEventListener('click', () => {
+          const story = this.closest('.field-story');
+          const destination = story.querySelector('.walkthrough .folio-switches').children[targets[index]];
+          destination.click();
+          story.querySelector('.folio-index [aria-controls$="-display"]').click();
+        });
+        slide.querySelector('.folio-sub').append(jump);
+      });
+    }
     slides.forEach((slide, index) => {
       slide.hidden = index !== 0;
       buttons[index].setAttribute('aria-pressed', String(index === 0));

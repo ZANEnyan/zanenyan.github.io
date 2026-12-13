@@ -78,7 +78,8 @@ async function setup(castings,studio){
  const cordShadow=new T.Mesh(ribbonMesh,shadowInk);cordShadow.renderOrder=-1;scene.add(cordShadow);
  const browseZoom=.88;
  let zoom=0,framing=0,lid=0,powerPress=0,openPress=0,powerLight=0,insertion=0,revision=0,operating=false;
- const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager);
+ const quickEntry=new URLSearchParams(location.search).get('entry')!=='classic';
+ const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager,quickEntry);
  rack.prepare();
  manager.itemEnd('scene-setup');
  function updatePose(){
@@ -111,12 +112,12 @@ async function setup(castings,studio){
  const plate=new T.Scene(),screenCamera=new T.Camera(),origin=new T.Vector2();
  plate.background=scene.background;
  const copy=new T.ShaderMaterial({
-  uniforms:{still:{value:null}},depthWrite:false,depthTest:false,toneMapped:false,
+  uniforms:{still:{value:null},sourceStep:{value:new T.Vector2(1,1)}},depthWrite:false,depthTest:false,toneMapped:false,
   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'uniform sampler2D still; void main(){gl_FragColor=texelFetch(still,ivec2(gl_FragCoord.xy),0);}'
+  fragmentShader:'uniform sampler2D still; uniform vec2 sourceStep; void main(){gl_FragColor=texelFetch(still,ivec2(gl_FragCoord.xy*sourceStep),0);}'
  });
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),copy);quad.frustumCulled=false;plate.add(quad);
- let still=null;
+ let still=null,stillScale=1;
  function invalidate(){
   still?.dispose();still=null;copy.uniforms.still.value=null;
  }
@@ -126,60 +127,102 @@ async function setup(castings,studio){
    !openPress && !powerPress && !cameraView.x && !cameraView.y && rack.overlay() &&
    w*h<=9000000 && renderer.capabilities.isWebGL2;
   if(!stable){invalidate();renderer.render(scene,cam);return}
-  if(still){renderer.render(plate,screenCamera);return}
+  // Reuse the sharper capture when a hover starts. Only recapture on an
+  // upgrade or a camera/pose change. Texture coordinates follow the viewport.
+  if(still && stillScale<activeScale)invalidate();
+  if(still){
+   copy.uniforms.sourceStep.value.set(Math.round(w*stillScale)/Math.round(w*activeScale),
+    Math.round(h*stillScale)/Math.round(h*activeScale));
+   renderer.render(plate,screenCamera);return;
+  }
+  stillScale=activeScale;
   renderer.render(scene,cam);
   still=new T.FramebufferTexture(w,h);
   renderer.copyFramebufferToTexture(origin,still);
   copy.uniforms.still.value=still;
  }
  renderer.domElement.addEventListener('webglcontextlost',invalidate);
- // Use the zoom and switch motion as a short benchmark for this view.
- // A slow network or a single dropped frame must not select a lower tier.
- let refine=false,ratio=1,activeScale=1,motionScale=1,restoreTimer=0,previousTick=0;
- const intervals=[];
+ // Select the initial tier during the zoom. Only grade continuous rack motion;
+ // idling and a single slow allocation are not evidence of a slow GPU.
+ const tiers=[1,.85,.70,.55],intervals=[],samples=[];
+ let ratio=1,activeScale=1,tier=0,restoreTimer=0,previousTick=0,drawTime=0;
+ let refine=false,cooldown=0,trial=null,fastWindows=0,holdUntil=0;
+ function resetSample(){
+  samples.length=0;drawTime=0;trial=null;fastWindows=0;
+ }
  function setScale(scale){
   if(activeScale===scale)return;
-  invalidate();activeScale=scale;
-  // Keep the MSAA and transmission allocations alive when changing tiers.
-  // Render to the lower-left sub-viewport. Scale only the clipped 3D canvas.
+  // Resizing MSAA + transmission on each hover stalled the first frames.
+  // Keep both allocations, vary the viewport and scale only the clipped canvas.
+  activeScale=scale;
   const c=renderer.domElement;
-  const w=Math.max(1,Math.floor(c.width*scale)),h=Math.max(1,Math.floor(c.height*scale));
+  const w=Math.max(1,Math.round(c.width*scale)),h=Math.max(1,Math.round(c.height*scale));
   renderer.setViewport(0,0,(w+.01)/ratio,(h+.01)/ratio);
   c.style.transformOrigin='bottom left';
   c.style.transform=scale===1?'':'scale('+c.width/w+','+c.height/h+')';
+  drawTime=0;samples.length=0;cooldown=4;
  }
  function chooseScale(){
-  if(intervals.length<10)return;
+  if(intervals.length<10){if(intervals.length>=4)tier=2;return}
   const sorted=intervals.slice().sort((a,b)=>a-b);
   const p70=sorted[Math.floor(sorted.length*.7)];
   const pixels=stage.clientWidth*stage.clientHeight*ratio*ratio;
-  motionScale=p70>=30 || (pixels>3000000 && p70>22) ? .70 : p70>=20 || (pixels>2500000 && p70>=16) ? .85 : 1;
+  tier=p70>=30 || (pixels>3000000 && p70>22) ? 2 : p70>=20 || (pixels>2500000 && p70>=16) ? 1 : 0;
+ }
+ function adapt(now){
+  const dt=now-drawTime;
+  drawTime=now;
+  if(document.hidden || dt>=100){samples.length=0;return}
+  if(dt<=0 || now<holdUntil)return;
+  if(cooldown){cooldown--;return}
+  samples.push(dt);
+  if(samples.length<18)return;
+  samples.sort((a,b)=>a-b);
+  const mid=(samples[8]+samples[9])*.5,tail=samples[15];
+  samples.length=0;
+  if(trial){
+   // Roll back a reduction that bought neither throughput nor smoother tails.
+   if(mid>trial.mid*.94 && tail>trial.tail*.94){tier--;holdUntil=now+4000}
+   trial=null;return;
+  }
+  if(mid>=22 && tail>=23 && tier<tiers.length-1){
+   trial={mid,tail};tier++;fastWindows=0;
+  }else if(mid<=11 && tail<=14 && tier>0){
+   if(++fastWindows>=4){tier--;fastWindows=0;holdUntil=now+1500}
+  }else fastWindows=0;
  }
  function updateResolution(){
-  const idle=refine && !rack.travelling();
+  const phase=stage.dataset.discs;
+  const moving=rack.travelling(),restore=refine && !moving;
   refine=false;
-  if(idle || ['seated','loaded','away'].includes(stage.dataset.discs)){
-   clearTimeout(restoreTimer);restoreTimer=0;setScale(1);return;
+  if(restore || reduced.matches || !phase || phase==='away' || phase==='loaded' || phase==='seated'){
+   clearTimeout(restoreTimer);restoreTimer=0;resetSample();setScale(1);return;
   }
-  // Keep the sharp static snapshot through pickup. Avoid a second capture on click.
-  if(stage.dataset.discs==='inserting')return;
-  if(reduced.matches || motionScale===1){setScale(1);return}
-  if(rack.travelling()){
-   setScale(motionScale);
-   clearTimeout(restoreTimer);
-  }else if(activeScale===1 || restoreTimer)return;
-  restoreTimer=setTimeout(()=>{
+  // Keep the current pose and buffer through the arc. Never allocate at click.
+  if(phase==='inserting'||phase==='ejecting'){
+   clearTimeout(restoreTimer);restoreTimer=0;resetSample();return;
+  }
+  if(moving){
+   clearTimeout(restoreTimer);restoreTimer=0;
+   if(phase==='browsing'||lid===1)adapt(document.timeline.currentTime??performance.now());
+   setScale(tiers[tier]);
+  }else{
+   resetSample();
+   if(activeScale===1||restoreTimer)return;
+  }
+  if(!moving && activeScale!==1)restoreTimer=setTimeout(()=>{
    restoreTimer=0;
-   if(activeScale!==1 && !rack.travelling()){
+   if(!rack.travelling()){
     refine=true;repaintAfterLoad();
    }
-  },150);
+  },205);
  }
  function resize(){
-  clearTimeout(restoreTimer);invalidate();
-  ratio=Math.min(devicePixelRatio,2);activeScale=motionScale=1;
+  clearTimeout(restoreTimer);restoreTimer=0;invalidate();resetSample();
+  renderer.domElement.style.transform='';
+  ratio=Math.min(devicePixelRatio,2);activeScale=1;
   intervals.length=0;previousTick=0;
-  renderer.domElement.style.transform='';renderer.setDrawingBufferSize(stage.clientWidth,stage.clientHeight,ratio);paint();
+  renderer.setDrawingBufferSize(stage.clientWidth,stage.clientHeight,ratio);paint();
  }
  try {
   zoom=browseZoom;framing=1;lid=1;
@@ -214,7 +257,7 @@ async function setup(castings,studio){
  await yieldToPage();
  paint=(cameraAnimating=false)=>{
   updateCamera();updatePose();
-  updateResolution();rack.setProgress(insertion);rack.layout(cameraAnimating);hardware();rack.render();
+  rack.setProgress(insertion);rack.layout(cameraAnimating);updateResolution();hardware();rack.render();
  };
  warming=false;
  resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
@@ -243,7 +286,7 @@ async function setup(castings,studio){
   });
  }
  async function openLid(token,onUnlatch){
-  if(!await animate({openPress:1},145,token))return false;
+  if(!await animate({openPress:1},quickEntry&&onUnlatch?120:145,token))return false;
   if(onUnlatch)chooseScale();
   onUnlatch?.();
   return animate({lid:1,openPress:0,framing:1},540,token);
@@ -262,7 +305,7 @@ async function setup(castings,studio){
  }
  setGameCamera=async entering=>{
   const token=++revision;
-  clearTimeout(restoreTimer);intervals.length=0;previousTick=0;refine=false;
+  clearTimeout(restoreTimer);restoreTimer=0;intervals.length=0;previousTick=0;refine=false;holdUntil=0;resetSample();
   operating=true;gamePanel.hidden=true;rack.clear();insertion=0;
   stopSpring();drag=null;cameraView.x=0;cameraView.y=0;
   if(!entering){
@@ -270,10 +313,10 @@ async function setup(castings,studio){
    return;
   }
   rack.prepare();
-  if(!await animate({zoom:browseZoom,framing:0,lid:0,powerPress:0,openPress:0,powerLight:0},680,token))return;
-  if(!await animate({powerPress:1},150,token))return;
-  if(!await animate({powerLight:1},65,token))return;
-  if(!await animate({powerPress:0},155,token))return;
+  if(!await animate({zoom:browseZoom,framing:0,lid:0,powerPress:0,openPress:0,powerLight:0},quickEntry?565:680,token))return;
+  if(!await animate({powerPress:1},quickEntry?125:150,token))return;
+  if(!await animate({powerLight:1},quickEntry?55:65,token))return;
+  if(!await animate({powerPress:0},quickEntry?120:155,token))return;
   if(await openLid(token,rack.enter))startBrowsing();
  };
  async function operate(){

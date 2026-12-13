@@ -1,4 +1,4 @@
-function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager) {
+function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager, quickEntry=false) {
   const slotCount=Math.min(4,games.length);
   const leftSlots=Math.floor(slotCount/2), rightSlots=slotCount-leftSlots-1;
   const controls = document.querySelector('#disc-controls');
@@ -22,7 +22,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   const galleryLens=new T.PerspectiveCamera(40,1,.1,10000);
   const flightLens=new T.PerspectiveCamera();
   const referenceAspect=2559/1312;
-  const entryDuration=1.55, entryStart=1.7;
+  const entryDuration=quickEntry?1.38:1.55, entryStart=1.7;
   let lens=galleryLens;
   discScene.add(rig);
   let entryTime=0, lidReady=false;
@@ -51,6 +51,15 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   // Game order and the four reusable meshes have independent wrap periods.
   const gameAt = step => games.length ? games[T.MathUtils.euclideanModulo(step,games.length)] : null;
   const centreSlot = () => slotCount ? T.MathUtils.euclideanModulo(Math.round(position),slotCount) : -1;
+  // Selection belongs to a logical step, never just a recycled mesh.
+  let snap=null, pending=null, earlyStep=0, movingSurface=false, intent=0;
+  function cancelPick(){
+    pending=null;
+    title.style.removeProperty('opacity');
+  }
+  function resetMotion(){
+    snap=null;earlyStep=0;movingSurface=false;intent++;cancelPick();
+  }
   const rackSettled = () => position===goal && speed===0;
   previous.hidden=next.hidden=slotCount<2;
 
@@ -63,6 +72,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   titleObserver.observe(title);
   titleObserver.observe(titleText);
   function phaseTo(value) {
+    if(value!=='browsing')resetMotion();
     phase = value;
     if(value==='away')gameReading.planCover(null);
     stage.dataset.discs = value;
@@ -129,6 +139,14 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       const create = makeDiscFactory(T,renderer,redraw,manager);
       items = Array.from({length:slotCount},(_,index) => {
         const item = create();
+        // Keep a single lighting program through the entire arc. In r160 the
+        // LTC lookup and integral would otherwise run even for black emitters.
+        for(const material of item.surfaces)material.onBeforeCompile=shader=>{
+          const lights=T.ShaderChunk.lights_fragment_begin.replace(
+            'RE_Direct_RectArea( rectAreaLight,',
+            'if (any(greaterThan(rectAreaLight.color, vec3(0.0)))) RE_Direct_RectArea( rectAreaLight,');
+          shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',lights);
+        };
         item.pick.userData.index = index;
         item.anchor = new T.Vector3();
         item.normal = new T.Vector3();
@@ -146,6 +164,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     }
   }
   function resetRack() {
+    resetMotion();
     prepare();
     for (const item of items) {
       item.disc.visible=true;item.nearness=0;item.hoverTilt.set(0,0);
@@ -212,6 +231,10 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       layoutInsertion();
       await renderer.compileAsync(discScene,lens);
       drawDiscs();
+      // First transparent side discs, then mixed lighting, then just the seated disc.
+      for(const t of [.36,1]){
+        progress=t;layoutInsertion();drawDiscs();
+      }
     } finally {
       for (const item of items) {
         item.disc.visible=false;
@@ -237,20 +260,59 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     gesture=null; trackMouse=false; hover=-1; spinning=-1; spinX=spinY=0;
     speed=0; selected=-1; snapshots=[]; progress=0;
   }
-  function go(index) {
+  function go(index,duration=500) {
     if (phase!=='browsing' || slotCount<2) return;
-    if (goal!==Math.round(index)) {hover=-1;pointerDirty=true;sweepSpeed.set(0,0)}
-    goal=Math.round(index);redraw();
+    cancelPick();intent++;
+    goal=Math.round(index);
+    hover=-1;pointerDirty=true;sweepSpeed.set(0,0);
+    // Retarget from the current pose. Keep the incoming velocity on same-direction steps.
+    const delta=goal-position;
+    snap=duration && delta ? {start:performance.now(),duration,from:position,delta,
+      tangent:clamp(speed*duration/1000/delta,0,2.5)} : null;
+    redraw();
   }
+  function stepBy(sign,duration){
+    if(phase==='entering')earlyStep=sign;
+    else go(goal+sign,duration);
+  }
+  function canStep(){
+    return phase==='browsing'||(phase==='entering'&&lidReady&&entryDuration-entryTime<=.26);
+  }
+  const nearCentre=()=>focus===goal && Math.abs(position-goal)<.05 && Math.abs(speed)<.5;
   function pick(index) {
-    if (phase!=='browsing' || index<0 || !rackSettled()) return;
+    if (phase!=='browsing' || index<0 || gesture || !items[index]) return;
     const step=items[index].step;
-    if (step!==goal) {go(step);return}
+    if(step!==goal){
+      if(rackSettled())go(step,550);
+      return;
+    }
+    if(focus!==goal || index!==centreSlot())return;
+    if(!rackSettled() && !nearCentre()){
+      if(snap && snap.start+snap.duration-performance.now()<=150 && Math.abs(position-goal)<.16){
+        pending={intent,game:items[index].game,index,until:performance.now()+160};
+        title.style.opacity='.68';redraw();
+      }
+      return;
+    }
     captureInsertion(index);
-    goal=Math.round(position);
-    gesture=null; hover=-1; spinning=-1; spinX=spinY=0;
+    position=goal;speed=0;
+    hover=-1; spinning=-1; spinX=spinY=0;
     progress=0; phaseTo('inserting'); insert();
   }
+  function checkPick(){
+    if(!pending)return;
+    const p=pending;
+    if(p.intent!==intent || performance.now()>p.until || gesture ||
+       p.game!==items[p.index].game || document.hidden){cancelPick();return}
+    if(nearCentre()){
+      cancelPick();
+      // Finish submitting this frame before changing the mechanical clock.
+      queueMicrotask(()=>{if(p.intent===intent)pick(p.index)});
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){earlyStep=0;cancelPick()}
+  });
   function captureInsertion(index) {
     selected=index;
     const side=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion);
@@ -262,13 +324,21 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   }
   function layoutRack(now,cameraAnimating) {
     // Advance on the browser timeline shared with the hinge. Cap exceptional
-    // tab-resume gaps, not ordinary slow frames in the 1.55 s entrance.
+    // tab-resume gaps while keeping ordinary frames on the entry timeline.
     const deltaTime=lastFrame ? Math.max(0,(now-lastFrame)/1000) : 0;
     const dt=phase==='entering' && deltaTime<.15 ? deltaTime : Math.min(deltaTime,.08);
     lastFrame=now;
     const browsingDrag = gesture?.mode==='browse';
     if (!browsingDrag) {
-      if (reduced.matches) {position=goal; speed=0}
+      if (reduced.matches) {position=goal; speed=0;snap=null}
+      else if(snap){
+        const {from,start,duration,delta,tangent}=snap;
+        const t=clamp((now-start)/duration,0,1),u=1-t;
+        // Bounded cubic motion with a short, smooth tail and an exact endpoint.
+        position=from+delta*(1-u*u*(1+(2-tangent)*t));
+        speed=delta*1000/duration*u*(tangent+3*(2-tangent)*t);
+        if(t===1){position=goal;speed=0;snap=null}
+      }
       else {
         // The gallery's damped snap and flow lean follow its actual travel speed.
         const offset=position-goal, decay=Math.exp(-9.5*dt), carry=speed+9.5*offset;
@@ -357,7 +427,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       else hoverInMotion=true;
       const tilt=new T.Euler(item.hoverTilt.x,-angle+lean+item.hoverTilt.y,-lean*.32);
       const velocity=item.sweepVelocity, offset=item.sweepOffset, drift=item.sweepTravel;
-      if (!reduced.matches && velocity.lengthSq()+offset.lengthSq()+drift.lengthSq()>1e-7) {
+      if (!reduced.matches && velocity.lengthSq()+offset.lengthSq()+drift.lengthSq()>2e-6) {
         offset.multiplyScalar(restoring).addScaledVector(velocity,velocityToOffset);
         velocity.multiplyScalar(damping);
         const follow=1-Math.exp(-Math.max(6.5,11-1.15*Math.abs(delta))*dt);
@@ -427,7 +497,10 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       }
       item.disc.position.addScaledVector(sweep,travel).addScaledVector(sightline,correction);
     }
-    if (entering && entryTime>=entryDuration && lidReady) phaseTo('browsing');
+    if (entering && entryTime>=entryDuration && lidReady) {
+      phaseTo('browsing');
+      if(earlyStep){go(goal+earlyStep);earlyStep=0}
+    }
     if (!rackSettled()) {hover=-1;pointerDirty=true}
     if (phase==='browsing' && trackMouse && pointerDirty && !gesture && rackSettled()) {
       discScene.updateMatrixWorld(true);
@@ -440,6 +513,8 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       sweepSpeed.set(0,0);
       stage.style.cursor=hover>=0 ? 'pointer' : 'grab';
     }
+    movingSurface=hoverInMotion || spinning>=0;
+    checkPick();
     if (!cameraAnimating && ((entering && entryTime<entryDuration) || hoverInMotion ||
         (!browsingDrag && (position!==goal || speed)) || (spinning>=0 && !gesture))) redraw();
   }
@@ -569,9 +644,10 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     e.stopImmediatePropagation();
     if (e.type==='pointerdown') {
       if (e.button!==0 || gesture) return;
+      cancelPick();
       const slot=hitAtPointer();
       gesture={id:e.pointerId, x:e.clientX, y:e.clientY, lastX:e.clientX, at:performance.now(),
-        start:position, pick:slot, game:items[slot]?.game, settled:rackSettled(), mode:'pending'};
+        start:position, pick:slot, game:items[slot]?.game, intent, step:items[slot]?.step, mode:'pending'};
       stage.setPointerCapture(e.pointerId);
     } else if (e.type==='pointermove') {
       if (!gesture) {
@@ -583,6 +659,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
         if (Math.hypot(dx,dy)<5) return;
         const turnDisc=gesture.pick>=0 && (e.pointerType==='mouse' || Math.abs(dy)>Math.abs(dx));
         gesture.mode=turnDisc ? 'spin' : 'browse';
+        if(!turnDisc)snap=null;
       }
       if (gesture.mode==='spin') {
         spinning=gesture.pick; spinX=clamp(dy*.0045*.95,-Math.PI,Math.PI); spinY=dx*.0045*.95;
@@ -597,13 +674,14 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     } else if (gesture && e.pointerId===gesture.id) {
       const last=gesture; gesture=null;
       if (last.mode==='pending' && e.type==='pointerup') {
-        if (last.settled && last.game===items[last.pick]?.game) pick(last.pick);
+        if (last.intent===intent && last.game===items[last.pick]?.game &&
+            last.step===items[last.pick]?.step) pick(last.pick);
       }
       else {
         const flick=last.mode==='browse' && e.type==='pointerup' && performance.now()-last.at<150;
         let stop=Math.round(position);
         if (flick && Math.abs(speed)>.7) stop=speed>0 ? Math.ceil(position) : Math.floor(position);
-        go(stop);
+        if(last.mode==='browse')go(stop,0);
       }
       stage.style.cursor=''; redraw();
     }
@@ -618,14 +696,15 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   let lastWheel=-Infinity,stepAt=-Infinity,envelope=0,peak=0,pulses=0;
   let armed=true,risingOnly=false,accumulated=0,wheelSign=0;
   flow.addEventListener('wheel',event=>{
-    if(phase!=='browsing' || event.ctrlKey)return;
+    if(!canStep() || event.ctrlKey || gesture)return;
+    cancelPick();
     event.preventDefault();
     const dx=event.deltaX*(event.deltaMode===1?16:event.deltaMode===2?innerWidth:1);
     const dy=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
     const delta=Math.abs(dx)>Math.abs(dy)*1.25?dx:dy;
     const amount=Math.abs(delta),now=performance.now(),gap=now-lastWheel;
     lastWheel=now;
-    if(gap>=150){armed=true;risingOnly=false;envelope=peak=accumulated=pulses=wheelSign=0}
+    if(gap>=150 || (wheelSign && Math.sign(delta)!==wheelSign && amount>=24)){armed=true;risingOnly=false;envelope=peak=accumulated=pulses=wheelSign=0}
     const decayed=envelope*Math.exp(-gap/550);
     envelope=decayed;
     if(amount<.3)return;
@@ -644,13 +723,13 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     accumulated+=Math.min(24,risingOnly?Math.max(0,amount-decayed):amount);
     if(accumulated>=6){
       armed=false;stepAt=now;peak=amount;pulses=accumulated=0;
-      go(goal+sign);
+      stepBy(sign,500);
     }
   },{passive:false});
   document.addEventListener('keydown',event=>{
-    if (phase!=='browsing') return;
+    if (!canStep() || gesture || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key==='ArrowLeft' || event.key==='ArrowRight') {
-      event.preventDefault();event.stopImmediatePropagation();go(goal+(event.key==='ArrowRight'?1:-1));
+      event.preventDefault();event.stopImmediatePropagation();stepBy(event.key==='ArrowRight'?1:-1,460);
     } else if (event.target===stage && (event.key==='Enter' || event.key===' ')) {
       event.preventDefault();event.stopImmediatePropagation();pick(centreSlot());
     }
@@ -663,6 +742,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   });
   return {prepare,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,
     travelling:()=>phase==='entering' || phase==='inserting' || phase==='ejecting' ||
-      (phase==='browsing' && (!rackSettled() || gesture)),
+      (phase==='browsing' && (!rackSettled() || movingSurface || gesture?.mode==='browse' ||
+        gesture?.mode==='spin')),
     overlay:()=>lens!==camera && (phase==='entering' || phase==='browsing' || phase==='inserting'),setProgress(t){progress=t}};
 }

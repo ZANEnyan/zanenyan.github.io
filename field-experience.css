@@ -1,0 +1,278 @@
+/* The two landscape covers live inside the normal disc / wave flow.
+   Direct preview uses the identical cover beneath the three site controls. */
+#game-flow[data-direct] #game-detail>article.field-story{padding-top:0}
+.field-story{--headline:Impact,"Arial Narrow","Franklin Gothic Demi Cond",sans-serif}
+.field-story .folio-cover{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;
+ min-height:max(100svh,56.25vw);padding:7.8vw 5.4vw 5vw;line-height:1.53;letter-spacing:0;
+}
+.field-landscape{position:absolute;inset:0;isolation:isolate;z-index:-2;overflow:hidden}
+.field-landscape::after,.field-landscape::before{content:"";position:absolute;pointer-events:none;inset:0;z-index:-1}
+.field-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+.field-story .folio-cover h2{margin:0;padding:0}
+.field-story .field-credit{display:flex;align-items:center;gap:1.05em;text-transform:uppercase;font-weight:720;letter-spacing:.11em;font-size:max(11px,.85vw)}
+.field-credit i{display:block;width:2.1vw;height:1px;background:currentColor}
+.field-credit svg{width:2vw;height:2.1vw}
+.field-story .trail-note{width:34vw;font-size:max(15px,1.25vw);font-weight:500}
+.field-story .trail-note p{max-width:none}
+.field-story .folio-links{margin:2.55vw 0 0;gap:2.65vw;font-size:max(14px,1.12vw)}
+.field-story .folio-links a{font-size:inherit;font-weight:660;color:inherit;text-decoration:none;border-bottom:1px solid;padding:0 0 .33em;word-spacing:.08em}
+.field-story .folio-links a:hover{border-bottom-width:2px;padding-bottom:calc(.33em - 1px)}
+.folio-the-hours-before .folio-cover{color:#122d41;background:#edf4fa}
+.folio-the-hours-before .field-credit{order:-1;color:#345269}
+.folio-the-hours-before .field-photo{object-position:13% center}
+.folio-the-hours-before .field-landscape::after{
+ background:linear-gradient(180deg,#e1eefaea,#d9effd25 17%,transparent 38% 78%,#bed6e7a6),
+ linear-gradient(90deg,#ecf5fafc,#e9f4fbf4 19%,#e1edf7f0 32%,#dce8f6c4 39%,#e6eef30a 55%,transparent 76%)
+}
+.folio-the-hours-before .folio-cover h2{
+ font:normal 8.96vw/.963 var(--headline);letter-spacing:-.024em;text-transform:uppercase;
+ margin:1.32vw 0 1.8vw -.28vw;transform:scaleX(.94);transform-origin:left top;
+ color:#112b40;background:linear-gradient(163deg,#0b2338fa,#183d59df),var(--paper-texture) center/460px;
+ background-clip:text;-webkit-text-fill-color:transparent;width:max-content
+}
+.field-snow{position:absolute;inset:0 0 0 38%;background:
+ radial-gradient(circle at 61% 25%,#fff9 1px,transparent 3px) 0 0/187px 139px,
+ radial-gradient(circle at 22% 68%,#fff8 1px,transparent 2px) 0 0/107px 163px,
+ radial-gradient(circle at 81% 36%,#fff7 1px,transparent 6px) 0 0/373px 267px}
+.folio-northcut.field-story{--sheet:#f3f0df;--ink:#172f27;--muted:#344e40;--strong:#133c31;--mark:#f6c05f}
+.folio-northcut .folio-cover{color:#fff8e4;background:#132921;padding:12.8vw 0 8.4vw 10.5vw}
+.folio-northcut .field-photo{object-position:61% center}
+.folio-northcut .field-landscape::before{
+ background:linear-gradient(180deg,#071917ba,transparent 25%,transparent 55%,#051913e0),
+ linear-gradient(90deg,#051714f0,#092118b3 30%,transparent 60%)
+}
+.folio-northcut .field-landscape::after{
+ background:var(--paper-texture) 0 60% / 59vw auto;
+ mask-image:linear-gradient(50deg,black,transparent 49%);opacity:.155
+}
+.folio-northcut .folio-cover .trail-post{position:absolute;width:3.06vw;top:calc(50% - 17.6vw);left:6vw;z-index:-1;mask-image:linear-gradient(black 55%,transparent 79%);min-height:0}
+.folio-northcut .folio-cover h2{position:relative;left:-6.15vw;width:38vw;transform:rotate(-2.5deg);filter:drop-shadow(1px 7px 7px #0007)}
+.folio-northcut .folio-cover h2 img{display:block;width:100%;aspect-ratio:1719/493;clip-path:polygon(0 14%,1.4% 4%,3.8% .5%,83.6% .5%,86.2% 2%,98.8% 43%,99.5% 50%,99% 55%,86% 97%,83% 99%,4% 99%,1% 95%,0 86%);filter:saturate(1.28)}
+.folio-northcut .field-credit{color:#f5be61;margin:3.1vw 0 1.3vw;font-size:max(12px,.93vw)}
+.folio-northcut .field-credit span{position:absolute;bottom:3.4vw;display:flex;align-items:center;gap:.8em;color:#fff8e4;font-size:max(13px,1.06vw);text-transform:none;letter-spacing:0;font-weight:500}
+.folio-northcut .field-credit svg{width:max(18px,1.6vw);fill:none;stroke:#e8ae59;stroke-width:1.4}
+.folio-northcut .trail-note{font-size:max(15px,1.31vw);line-height:1.57;text-shadow:0 1px 6px #07151463}
+.folio-northcut .folio-links{color:#ffce76}
+.compass{width:8.5vw;position:absolute;bottom:5%;right:4%;opacity:.92}
+.wildfire{position:absolute;left:66%;top:44%;color:#fff9db;filter:drop-shadow(0 2px 4px #000a)}
+.wildfire svg{position:absolute;left:-30px;top:-75px;overflow:visible}
+.wildfire span{position:absolute;left:101px;top:-74px;font:700 max(13px,1.05vw) Consolas,monospace;letter-spacing:.11em;text-transform:uppercase}
+.folio-northcut .folio-inner::before{
+ background:var(--paper-texture) 18% 0 / clamp(790px,68vw,1520px) auto;opacity:.135;
+ filter:brightness(.15);mask-image:linear-gradient(90deg,#000 0%,#0005 20%,#0003 53%,#0006 84%,#000)
+}
+.folio-northcut .ridge{display:grid;grid-template-columns:1.85fr 1fr;gap:var(--gap);align-items:center}
+.folio-northcut .folio-chapter:not(.valley-scene)>h3::after{content:"";display:block;width:1.1em;height:3px;background:#cc903e;margin-top:.32em}
+.folio-northcut .folio-index,.folio-northcut .folio-chapter{--rule:#83947e80}
+.folio-the-hours-before .folio-inner::before{background-size:470px auto;opacity:.27}
+.folio-the-hours-before .folio-chapter[aria-labelledby$="-game-loop"]{margin-top:0;background:#0b2130}
+.field-story .field-arrow{font:normal clamp(28px,2.7vw,58px)/1 "EB Garamond",serif;background:none;color:inherit;border:0;padding:.25em;cursor:pointer}
+.field-story .field-arrow:hover{color:var(--mark)}
+.field-story .field-arrow:active{transform:translateY(1px)}
+
+/* The original chapters, each with its own visual focus. */
+.field-story :is(.fire-scene,.valley-scene){
+ position:relative;isolation:isolate;margin:5vw calc(-1 * var(--edge)) 0;overflow:clip;padding:0
+}
+.field-story :is(.fire-scene,.valley-scene)>h3{
+ display:flex;align-items:center;gap:1em;margin:0;font:700 max(12px,.95vw)/1.3 var(--display);letter-spacing:.17em;text-transform:uppercase
+}
+.field-story :is(.fire-scene,.valley-scene)>h3 .sr-only{position:static;width:auto;height:auto;clip:auto;clip-path:none;overflow:visible;white-space:normal;margin:0}
+.field-story :is(.fire-scene,.valley-scene)>h3 .folio-lettering{display:none}
+.field-story .fire-scene{
+ display:flex;flex-direction:column;min-height:56.25vw;padding:5.83vw 5.4vw 3.5vw;
+ color:#f1f5f7;background:#0b2130
+}
+.field-story .fire-scene>h3{color:#ffbd53}
+.fire-scene>h3 svg{width:1.4em;height:1.7em}
+.field-story .fire-scene .camp-premise{width:35vw;font-size:max(16px,1.32vw);font-weight:450;line-height:1.6;letter-spacing:0}
+.fire-scene .camp-premise strong{display:block;margin:2.15vw 0 2vw -.14vw;font:500 5.1vw/.96 "EB Garamond",Georgia,serif;letter-spacing:-.045em;color:white;text-wrap:balance}
+.fire-scene .camp-premise em{color:#ffc871;font-style:italic;white-space:nowrap}
+.field-story .camp-return{display:flex;position:static;align-items:flex-end;gap:1vw;padding-top:4vw;margin-top:auto}
+.camp-return .folio-slide:not([hidden]){position:absolute;top:0;right:0;width:71.5vw;height:50vw;z-index:-2}
+.camp-return .folio-slide :is(figure,a,img){display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center top}
+.camp-return figcaption{display:none}
+.fire-scene::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#0b2130 0%,#0b2130 28%,#0b2130ec 35%,#0b21307a 50%,transparent 68%),linear-gradient(0deg,#0b2130 14%,#0b2130 23%,#0b2130b8 33%,transparent 53%),linear-gradient(155deg,#06192940,transparent 57%)}
+.camp-return .folio-switches{width:74%;padding:0;gap:1.2vw;margin-right:auto;flex-wrap:nowrap;align-items:start}
+.field-story .camp-return .folio-switches button{
+ display:grid;grid-template-columns:auto 1fr;align-items:start;text-align:left;border:0;border-top:2px solid #8294a2;background:transparent;color:#d7e1eb;opacity:.74;padding:.54vw 0 0
+}
+.camp-return .folio-switches img{grid-area:1/1/2/3;display:block;width:100%;aspect-ratio:2.2;height:auto;object-fit:cover;margin-bottom:.66em}
+.field-story .camp-return .folio-switches button:is([aria-pressed=true],:hover){opacity:1;color:#ffcb71;border-color:currentColor}
+.camp-return .folio-switches button::before{content:counter(step,decimal-leading-zero);counter-increment:step;grid-row:2;margin-right:.68em}
+.camp-return .field-arrow{margin-bottom:1.2vw}
+
+/* Labels and the active marker share one coordinate system with the aerial. */
+.field-story .valley-scene>h3{position:absolute;left:65.55vw;top:4vw;right:4vw;z-index:1;color:#254536}
+.valley-scene h3::after{content:attr(data-progress);margin-left:auto;font-family:Consolas,monospace}
+.field-story .valley-route{display:grid;align-items:stretch;gap:0;grid-template-columns:61.67vw 1fr;min-height:56.25vw}
+.valley-route .map-holder{background:#102b22;overflow:hidden}
+.aerial{position:absolute;width:76.74vw;aspect-ratio:824/640;left:-3.12vw;top:50%;translate:0 -50%;container-type:inline-size}
+.aerial>figure img{width:100%;max-height:none;height:auto}
+.aerial>.road{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aerial .map-stop{width:4.5cqw;aspect-ratio:1;translate:calc(var(--px) - 50%) calc(var(--py) - 50%);border:2px solid #ffcb68;outline:1px solid #ffcb68ab;outline-offset:1.25cqw;border-radius:50%;box-shadow:0 0 0 1.24cqw #ffc86318}
+
+.map-jump,.fire-pin{position:absolute;translate:0 -50%;font:650 max(12px,1.37cqw)/1.32 var(--display);padding:.8cqw 1.1cqw;color:#fff8e6;background:#0a211ceb;border:0}
+.map-jump::before{content:attr(data-visits);color:#ffcb68;font-family:Consolas,monospace;margin-right:.7em}
+.map-jump:is([aria-pressed=true],:hover){background:#ffcb68;color:#102d25}
+.map-jump:is([aria-pressed=true],:hover)::before{color:inherit}
+.fire-pin{left:60.2%;top:16.56%;color:#ffdc89;background:#241711ce;pointer-events:none}
+.map-north{position:absolute;width:7.7vw;bottom:4%;left:4%;color:#fffae7;pointer-events:none}
+.field-story .route-deck{display:flex;flex-direction:column;position:relative;padding:7.1vw 4.2vw 1.6vw 3.88vw;gap:1.4vw}
+.route-deck .folio-slide:not([hidden]){display:flex;flex-direction:column;order:-1}
+.route-deck :is(.route-copy,.folio-sub){display:contents}
+.route-deck .route-location{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:clip;white-space:nowrap}
+.field-story .route-deck h4{order:-1;font:normal 5.04vw/.98 var(--headline);text-transform:uppercase;color:#133c31;min-height:9.95vw;margin:0 0 1.22vw;letter-spacing:-.03em;text-wrap:balance}
+.route-deck .folio-slide>figure img{width:100%;height:15.3vw;object-fit:cover}
+.field-story .route-deck .folio-sub p{font-size:max(14px,1.19vw);line-height:1.47;margin-top:1.4vw}
+.route-deck .folio-switches{flex-wrap:nowrap;padding:0;margin:auto 0 0;justify-content:space-between;position:relative}
+.field-story .route-deck .folio-switches button{flex:none;background:transparent;font-size:0;width:3vw;aspect-ratio:1;padding:0;border:1px solid #829283;border-radius:50%}
+.route-deck .folio-switches button::before{counter-increment:step;content:counter(step,decimal-leading-zero);font:700 max(13px,1.11vw)/1 Consolas,monospace}
+.field-story .route-deck .folio-switches button:is([aria-pressed=true],:hover){color:#ffce76;background:#14382e}
+.field-story .route-deck .sequence-jump{position:absolute;left:50%;translate:-50% 0;bottom:2.5vw;white-space:nowrap;color:var(--strong);font-size:max(14px,1.1vw)}
+.route-deck .field-arrow{align-self:flex-start}
+.route-deck .field-arrow.next{position:absolute;right:3.8vw;bottom:1.6vw}
+.route-deck .sequence-jump:hover,.route-deck .field-arrow:hover{color:#95500c}
+
+
+.aerial>figure img{filter:contrast(1.03) saturate(.81)}
+.aerial>figure:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#00170757,transparent 30%,transparent 60%,#03190d99),linear-gradient(90deg,transparent 81%,#011d1548)}
+.route-deck .folio-switches::before{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#264a3e61;z-index:-1}
+.field-story .route-deck .folio-switches button:not(:hover)[aria-pressed=false]{border-color:transparent;background:var(--sheet)}
+.field-story .route-deck .folio-switches{border-bottom:1px solid #264a3e56;padding-bottom:1vw}
+.route-deck .folio-switches::before{top:1.5vw}
+@media (max-width:1100px){
+ .field-story .trail-note{width:37vw}
+ .folio-the-hours-before .field-landscape::after{background:linear-gradient(90deg,#ecf5fafc,#e9f4fbf0 32%,#e1edf7d9 41%,transparent 59%),linear-gradient(#ddecf9c4,transparent 30%,transparent 78%,#bed6e7a6)}
+ .field-story .route-deck{gap:.85vw}
+ .field-story .route-deck .folio-sub p{line-height:1.38}
+ .field-story .route-deck .sequence-jump{bottom:2.7vw}
+}
+@media (min-width:761px) and (max-width:1100px){
+ .folio-the-hours-before.field-story .folio-cover{padding-block:7.25vw 3.75vw}
+ .folio-the-hours-before .trail-note{font-size:max(14px,1.3vw);line-height:1.46}
+ .folio-the-hours-before .folio-cover h2{font-size:8.35vw}
+ .folio-the-hours-before .folio-links{margin-top:2vw}
+}
+@media (min-width:761px) and (max-width:960px){
+ .field-story .folio-cover{padding-top:9vw}
+ .folio-northcut .folio-cover .trail-post{top:6vw}
+ .field-story .trail-note{width:40vw}
+ .folio-northcut .field-credit span{bottom:2.4vw}
+ .folio-northcut .field-landscape::before{background:linear-gradient(90deg,#051714ed,#092118bb 40%,transparent 68%),linear-gradient(#071917b0,transparent 35%,transparent 60%,#051913dd)}
+ .field-story .route-deck{padding:7.7vw 2.4vw 1vw;gap:1vw}
+ .field-story .valley-scene>h3{left:64.1vw;right:2.4vw}
+ .field-story .route-deck .folio-sub p{font-size:13px;min-height:7em}
+ .field-story .route-deck .sequence-jump{font-size:13px}
+ .field-story .route-deck .folio-switches button{width:3.6vw}
+ .map-jump,.fire-pin{font-size:11px}
+ .camp-return .folio-switches{width:81%}
+ .field-story .camp-return .folio-switches button{font-size:12px}
+ .field-story .fire-scene .camp-premise{width:39vw;font-size:14px}
+}
+@media (max-width:760px){
+ .field-story .folio-cover{min-height:auto;justify-content:start;padding:55vw 6vw 9vw}
+ .field-story .field-photo{height:70vw;object-position:80% center}
+ .field-story .field-credit{gap:.76em;font-size:clamp(10px,2vw,13px)}
+ .field-credit i{width:4vw}
+ .field-credit svg{width:18px;height:19px}
+ .field-story .trail-note{width:100%;font-size:16px}
+ .field-story .folio-links{gap:4vw;margin-top:1.55em}
+ .folio-the-hours-before .field-landscape::after{background:linear-gradient(#e5f1fac9,transparent 19vw,transparent 35vw,#edf4fa 63vw)}
+ .folio-the-hours-before .folio-cover h2{font-size:15.6vw;margin:4vw 0}
+ .folio-the-hours-before .field-snow{bottom:auto;height:50vw}
+ .folio-northcut .field-photo{object-position:74% center}
+ .folio-northcut .folio-cover{padding:43vw 6vw 16vw}
+ .folio-northcut .field-landscape::before{background:linear-gradient(#061910dd,transparent 20vw,transparent 36vw,#132921 70vw)}
+ .folio-northcut .field-landscape::after{background-size:120vw auto}
+ .folio-northcut .folio-cover .trail-post{width:5.3vw;top:40vw;left:8.9vw;mask-image:linear-gradient(black 28%,transparent 46%)}
+ .folio-northcut .folio-cover h2{left:0;width:70vw}
+ .folio-northcut .field-credit{margin:7vw 0 .9em;font-size:12px}
+ .folio-northcut .field-credit span{bottom:5vw}
+ .compass{width:13vw;bottom:auto;top:50vw}
+ .wildfire{top:30.8vw;left:54%;transform:scale(.65)}
+ .wildfire span{font-size:16px}
+ .field-story .ridge{grid-template-columns:1fr}
+ .field-story .fire-scene{padding:7vw 5vw}
+ .field-story .fire-scene .camp-premise{width:100%;font-size:16px}
+ .fire-scene .camp-premise strong{font-size:10.6vw;margin:6vw 0 4vw}
+ .field-story .camp-return{display:grid;grid-template-columns:1fr 1fr;gap:3vw;margin:0}
+ .camp-return .folio-slide:not([hidden]){position:static;width:auto;height:auto;grid-column:1/-1;order:-1;z-index:auto}
+ .camp-return .folio-switches{width:100%;grid-column:1/-1;gap:2vw}
+ .field-story .camp-return .folio-switches button{font-size:12px;min-width:0;display:block}
+ .camp-return .folio-switches button::before{display:none}
+ .camp-return .field-arrow{margin:0;justify-self:start}
+ .camp-return .field-arrow.next{justify-self:end}
+ .fire-scene::after{display:none}
+ .field-story .valley-scene>h3{position:static;justify-content:space-between;padding:5vw}
+ .field-story .valley-route{grid-template-columns:1fr}
+ .valley-route .map-holder{height:83vw}
+ .valley-route .aerial{left:-5vw;width:117vw}
+ .map-jump,.fire-pin{font-size:clamp(10px,2.28vw,14px);padding:.85cqw}
+ .map-jump::before{margin-right:.37em}
+ .map-north{width:14vw}
+ .field-story .route-deck{padding:6vw 5vw 0;gap:4vw}
+ .field-story .route-deck h4{font-size:9.7vw;min-height:0;margin-bottom:4vw}
+ .route-deck .folio-slide>figure img{height:auto;max-height:none}
+ .field-story .route-deck .folio-sub p{margin-top:4vw;font-size:16px;min-height:7em}
+ .field-story .route-deck .folio-switches button{width:min(11vw,52px)}
+ .route-deck .folio-switches::before{top:min(5.5vw,26px)}
+ .field-story .route-deck .sequence-jump{bottom:9px}
+ .route-deck .field-arrow.next{bottom:0}
+}
+
+/* Hours · study C. The trail follows each chapter's own whitespace.
+   It never spans the changing height of a deck or the dark camp interior. */
+.folio-the-hours-before .folio-inner {
+ --prints-ridge:url(assets/the-hours-before/bootprints-ridge.webp);
+ --prints-bend:url(assets/the-hours-before/bootprints-bend.webp);
+ --prints-art:url(assets/the-hours-before/bootprints-art.webp)
+}
+.folio-the-hours-before :where(.field-context,.folio-inner>.folio-chapter:not([data-nav-surface=dark])){
+ position:relative;isolation:isolate
+}
+.folio-the-hours-before :where(.field-context,.folio-inner>.folio-chapter:not([data-nav-surface=dark]))::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ right:calc(-1 * var(--edge));top:0;width:min(42vw,870px);aspect-ratio:650/150;
+ background:var(--prints-ridge) center / 100% 100% no-repeat;
+ mask-image:linear-gradient(90deg,transparent,#000 28%);opacity:.76
+}
+.folio-the-hours-before .field-context::before{
+ right:42%;width:min(34vw,660px);top:0;transform:scaleY(.73);transform-origin:top;
+ mask-image:linear-gradient(90deg,transparent,#000 26% 75%,transparent);opacity:.64
+}
+.folio-the-hours-before [aria-labelledby="the-hours-before-gameplay-references"]::before{
+ background-image:var(--prints-bend);width:min(37vw,765px);aspect-ratio:560/160
+}
+.folio-the-hours-before [aria-labelledby="the-hours-before-art"]::before{
+ background-image:var(--prints-art);width:min(100vw,2000px);height:auto;aspect-ratio:1440/560;
+ left:50%;translate:-50% 0;opacity:1;mask-image:none
+}
+.folio-the-hours-before [aria-labelledby="the-hours-before-coding-characters-and-camp"]::before{
+ width:min(34vw,680px);transform:scaleY(-1);opacity:.59
+}
+.folio-the-hours-before [aria-labelledby="the-hours-before-coding-gathering-and-inventory"]::before{
+ right:8%;background-image:var(--prints-bend);width:min(39vw,800px);
+ mask-image:linear-gradient(90deg,transparent,#000 32% 72%,transparent);opacity:.63
+}
+@media (min-width:2001px) {
+ .folio-the-hours-before :where(.folio-inner>.folio-chapter:not([data-nav-surface=dark]))::before{right:-90px}
+ .folio-the-hours-before [aria-labelledby="the-hours-before-art"]::before{
+  mask-image:linear-gradient(90deg,transparent,#000 10% 90%,transparent)
+ }
+}
+@media (min-width:761px) and (max-width:1340px){
+ .folio-the-hours-before [aria-labelledby="the-hours-before-art"]::before{
+  top:max(0px,calc(74px - 7vw));
+  mask-image:radial-gradient(ellipse 22% 27% at 22% 63%,transparent 68%,#000 92%)
+ }
+}
+@media (max-width:760px){
+ .field-story.folio-the-hours-before :where(.field-context,.folio-inner>.folio-chapter:not([data-nav-surface=dark]))::before{
+  top:2px;left:auto;right:calc(-1 * var(--edge));width:min(72vw,308px);
+  height:54px;aspect-ratio:auto;background-image:var(--prints-ridge);mask-image:linear-gradient(90deg,transparent,#000 30%);opacity:.72
+ }
+ .folio-the-hours-before .field-context::before{transform:scaleY(.8);transform-origin:top}
+}
