@@ -4,7 +4,12 @@ const gameReading=(()=>{
  const landing=document.querySelector('#game-landing'),boundary=document.querySelector('#game-boundary');
  let wave=null,frame=0,width=0,height=0,boundaryEnd=0;
  let chapterObserver=null;
- let visibleObserver=null;
+ let visibleObserver=null,sectionObserver=null;
+ let layoutDelay=0,dotTimer=0;
+ function watchImages(node){
+  if(!visibleObserver)return;
+  for(const img of node.querySelectorAll('img[src]'))visibleObserver.observe(img);
+ }
  function prepareMedia(group){
   if(!group.hasAttribute('data-read-ahead'))return;
   for(const media of group.querySelectorAll('[data-read-src]')){
@@ -12,10 +17,12 @@ const gameReading=(()=>{
    media.removeAttribute('data-read-src');
   }
   group.prepareMedia?.();
+  watchImages(group);
   group.removeAttribute('data-read-ahead');
   chapterObserver?.unobserve(group);
  }
  function observeMedia(){
+  chapterObserver?.disconnect();visibleObserver?.disconnect();sectionObserver?.disconnect();
   chapterObserver=new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting && detail.contains(entry.target))prepareMedia(entry.target);
   },{root:flow,rootMargin:flow.clientHeight+'px 0px'});
@@ -24,14 +31,25 @@ const gameReading=(()=>{
    for(const entry of entries){
     if(!entry.isIntersecting || !detail.contains(entry.target))continue;
     const image=entry.target;
-    const section=image.closest('section[aria-labelledby]');
-    if(section)projectMedia.focus(detail.dataset.gameId,section.getAttribute('aria-labelledby'));
     image.fetchPriority='high';
     projectMedia.need(image);
     observer.unobserve(image);
    }
   },{root:flow});
-  for(const image of detail.querySelectorAll('img[src]'))visibleObserver.observe(image);
+  watchImages(detail);
+  // Observe sections for their full lifetime, including return trips and text-only sections.
+  const sections=[...detail.querySelectorAll('section[aria-labelledby]')];
+  sectionObserver=new IntersectionObserver((entries,observer)=>{
+   if(observer!==sectionObserver)return;
+   const line=flow.getBoundingClientRect().top+flow.clientHeight*.42;
+   let current;
+   for(let i=sections.length-1;i>=0;i--){
+    const rect=sections[i].getBoundingClientRect();
+    if(rect.top<=line+2 && rect.bottom>=line-2){current=sections[i];break}
+   }
+   if(current)projectMedia.focus(detail.dataset.gameId,current.getAttribute('aria-labelledby'));
+  },{root:flow,rootMargin:'-'+Math.floor(flow.clientHeight*.42-1)+'px 0px -'+Math.floor(flow.clientHeight*.58-1)+'px 0px'});
+  for(const section of sections)sectionObserver.observe(section);
  }
  function prepareFocusedMedia(event){
   const group=event.target.closest('[data-read-ahead]');
@@ -58,11 +76,13 @@ const gameReading=(()=>{
  }
  // Keep the complete structure and its accessible IDs. Lay out offscreen
  // chapters in order, at most one per frame, while the opening is visible.
- function flushLayout(all=true){
+ function flushLayout(all=true,target=null){
+  clearTimeout(layoutDelay);
   cancelAnimationFrame(layoutFrame);layoutFrame=0;
   while(pending.length){
-   pending.shift().removeAttribute('data-layout-pending');
-   if(!all)break;
+   const next=pending.shift();
+   next.removeAttribute('data-layout-pending');
+   if(!all || (target && next.contains(target)))break;
   }
   if(pending.length)layoutFrame=requestAnimationFrame(()=>flushLayout(false));
  }
@@ -71,14 +91,19 @@ const gameReading=(()=>{
   if(!body)return;
   pending=Array.from(body.children).slice(1);
   for(const el of pending)el.setAttribute('data-layout-pending','');
-  layoutFrame=requestAnimationFrame(()=>{
-   if(pending.length)layoutFrame=requestAnimationFrame(()=>flushLayout(false));
-  });
+  // Let the first cover composite settle before exposing distant sections.
+  layoutDelay=setTimeout(()=>{layoutDelay=0;layoutFrame=requestAnimationFrame(()=>flushLayout(false))},320);
  }
  flow.addEventListener('scroll',()=>{
-  if(pending.length && flow.scrollTop>0)flushLayout();
+  if(!pending.length)return;
+  if(flow.scrollTop+flow.clientHeight*1.8>=detail.offsetHeight)flushLayout(false);
+  else if(layoutDelay && flow.scrollTop>0)flushLayout(false);
  },{passive:true});
- flow.addEventListener('keydown',()=>{if(pending.length)flushLayout()},true);
+ flow.addEventListener('keydown',e=>{
+  if(!pending.length)return;
+  if(e.key==='End' || e.key==='Tab' || ((e.ctrlKey || e.metaKey) && e.key==='f'))flushLayout();
+  else if(layoutDelay && ['PageDown','ArrowDown',' '].includes(e.key))flushLayout(false);
+ },true);
 
  function loadDots(){
   return dotModule ||= import('./lab-dot-field.js?v=4').catch(error=>{
@@ -86,6 +111,7 @@ const gameReading=(()=>{
   });
  }
  function primeWave(){
+  if(!hasTimeline || typeof createA24Dissolve!=='function')return;
   if(flow.clientHeight && boundary.clientWidth && !flow.hasAttribute('data-reading'))
    createA24Dissolve(boundary,hero,flow).measure(flow.clientHeight,true);
  }
@@ -129,13 +155,20 @@ const gameReading=(()=>{
  function pointer(event){
   if(wave && !reduced.matches && !document.hidden && flow.scrollTop<boundaryEnd)wave.pointer(event);
  }
- new ResizeObserver(measure).observe(flow);
+ let observedHeight=0;
+ new ResizeObserver(()=>{
+  measure();
+  if(observedHeight!==flow.clientHeight){
+   observedHeight=flow.clientHeight;
+   if(flow.hasAttribute('data-reading'))observeMedia();
+  }
+ }).observe(flow);
  detail.addEventListener('click',event=>{
   const control=event.target.closest(':is(.lab-index,.folio-index) button[aria-controls]');
   if(!control)return;
   const chapter=document.getElementById(control.getAttribute('aria-controls'));
   if(!chapter || !detail.contains(chapter))return;
-  flushLayout();
+  if(chapter.closest('[data-layout-pending]'))flushLayout(true,chapter);
   projectMedia.focus(detail.dataset.gameId,chapter.id);
   const firstImage=chapter.closest('section')?.querySelector(':is(img[src], [data-read-src], .lab-zoom[href]):not([aria-hidden="true"] *)');
   if(firstImage)projectMedia.need(firstImage,'chapter-jump');
@@ -152,7 +185,9 @@ const gameReading=(()=>{
   else schedule();
  });
 
+ let mountLife;
  function open(gameId,direct=false){
+  mountLife=new AbortController();
   flow.toggleAttribute('data-direct',direct);
   projectMedia.focus(gameId);
   resetScrollNav();
@@ -166,21 +201,34 @@ const gameReading=(()=>{
   }
   if(gameId==='lab' && project){
    const story=detail.querySelector('.lab-story');
-   loadDots().then(module=>{
-    if(story?.isConnected)module?.mountLabDots(story);
-   }).catch(error=>console.warn('L.A.B. background unavailable',error));
+   const attachDots=()=>{
+    flow.removeEventListener('scroll',attachDots);
+    clearTimeout(dotTimer);
+    loadDots().then(module=>{
+     if(story?.isConnected)module?.mountLabDots(story);
+    }).catch(error=>console.warn('L.A.B. background unavailable',error));
+   };
+   if(direct)attachDots();
+   else{
+    dotTimer=setTimeout(attachDots,490);
+    flow.addEventListener('scroll',attachDots,{once:true,signal:mountLife.signal});
+   }
   }
   detail.hidden=false;
   flow.setAttribute('data-reading','');
   observeMedia();
   updateFooter();
   flow.scrollTop=0;
-  if(!direct)wave=createA24Dissolve(boundary,hero,flow);
+  if(!direct && hasTimeline && typeof createA24Dissolve==='function')wave=createA24Dissolve(boundary,hero,flow);
+  if(!direct && !wave)boundary.style.clipPath='inset(0 0 calc(100% - 100svh) 0)';
+  writeRoute('project/'+gameId);
   measure();
   window.addEventListener('pointermove',pointer,{passive:true});
   queueNavSurfaces();
  }
  function close(){
+  mountLife?.abort();clearTimeout(layoutDelay);clearTimeout(dotTimer);
+  sectionObserver?.disconnect();sectionObserver=null;
   clearTimeout(coverTimer);coverImage=null;
   cancelAnimationFrame(layoutFrame);layoutFrame=0;pending=[];
   visibleObserver?.disconnect();visibleObserver=null;
@@ -200,3 +248,5 @@ const gameReading=(()=>{
  }
  return {prepare,open,close,primeWave,primeType,planCover,readAhead:projectMedia.focus};
 })();
+
+window.readerReady=typeof navigateTo==='function' && typeof portfolioGames!=='undefined' && typeof hasTimeline!=='undefined';

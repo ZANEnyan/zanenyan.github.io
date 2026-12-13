@@ -21,11 +21,13 @@ function makeDiscFactory(T, renderer, redraw, manager, games) {
   blank.colorSpace=T.SRGBColorSpace;
   blank.needsUpdate=true;
   const prints=new Map();
-  for(const game of games){
-    if(!game.discPrint)continue;
+  const pendingPrints=new Set(), subscribers=new Set();
+  function loadPrint(game,required){
+    if(!game?.discPrint || pendingPrints.has(game.id))return;
+    pendingPrints.add(game.id);
     const url='assets/discs/'+game.discPrint;
     const img=new Image();
-    manager.itemStart(url);
+    if(required)manager.itemStart(url);
     let timer;
     img.src=url;
     Promise.race([img.decode(),new Promise((_,reject)=>{
@@ -38,11 +40,22 @@ function makeDiscFactory(T, renderer, redraw, manager, games) {
       map.needsUpdate=true;
       prints.set(game.id,map);
       renderer.initTexture(map);
+      if(!required){for(const refresh of subscribers)refresh(game.id,map);redraw()}
     }).catch(error=>{
       console.warn('Using blank disc for '+game.id,error);
       prints.delete(game.id);
-    }).finally(()=>{clearTimeout(timer);manager.itemEnd(url)});
+    }).finally(()=>{clearTimeout(timer);if(required)manager.itemEnd(url)});
   }
+  // Exactly the logical steps used by the first four physical slots.
+  const visible=Math.min(games.length,4);
+  for(let i=0;i<visible;i++)loadPrint(games[(i-Math.floor(visible/2)+games.length)%games.length],true);
+  if(games.length>visible)window.addEventListener('site-ready',async()=>{
+    for(const game of games){
+      if(pendingPrints.has(game.id))continue;
+      await new Promise(resolve=>setTimeout(resolve,240));
+      loadPrint(game,false);
+    }
+  },{once:true});
   const face = surface({
     map: blank, metalness: .48, roughness: .42, clearcoat: .8, clearcoatRoughness: 0,
     roughnessMap: texture('print-roughness'), normalMap: relief,
@@ -137,7 +150,11 @@ function makeDiscFactory(T, renderer, redraw, manager, games) {
     }
     const pick = new T.Mesh(pickGeometry,pickMaterial);
     disc.add(pick);
+    let assigned;
+    subscribers.add((id,map)=>{if(id===assigned)front.material.map=map});
     function setPrint(id,featured) {
+      assigned=id;
+      if(!pendingPrints.has(id))loadPrint(games.find(g=>g.id===id),false);
       front.material.map=prints.get(id) || blank;
       if(foil)foil.visible=!!featured;
     }

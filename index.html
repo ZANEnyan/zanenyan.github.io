@@ -5,6 +5,13 @@ if (window.self === window.top && location.pathname.endsWith('/') &&
   location.replace('preview.html' + location.search + location.hash);
 }
 document.documentElement.classList.add('site-starting');
+// The escape route cannot depend on the parser reaching any external script.
+window.offerReader = () => {
+ const link=document.getElementById('slow-projects');
+ if(link)link.hidden=false;
+ else document.documentElement.classList.add('reader-timeout');
+};
+window.readerDeadline=setTimeout(window.offerReader,18000);
 </script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond.woff2" crossorigin><title>Zanen Yan</title>
 <style>
 @font-face{font-family:"EB Garamond";src:url("assets/fonts/eb-garamond.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
@@ -114,6 +121,12 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 .site-starting main{visibility:hidden}
 /* Exercise the cover gradient and mask raster paths while the loader is visible.
    Each stop composites to the existing paper colour. No extra request or visible art. */
+/* Warm the non-convex compositor clip used by the landing; same ink as the paper. */
+.site-starting #site-loader::before{
+ content:"";position:absolute;left:0;top:0;width:480px;height:95px;pointer-events:none;
+ background:#f6f5f4;will-change:transform;
+ clip-path:path(evenodd, "M0 0H480V38Q450 89 400 39T321 34C285 13 217 83 162 53S42 76 0 39Z M230 12L232 31L220 12Z")
+}
 .site-starting #site-loader::after{
   content:"";position:absolute;pointer-events:none;inset:0 auto auto 0;width:24px;height:24px;
   background:linear-gradient(90deg,#f6f5f4,#f6f5f480 25%,#f6f5f4 50%,#f6f5f480 75%,#f6f5f4);
@@ -122,6 +135,7 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 #load-enter{justify-self:end;min-height:44px;padding:0;border:0;background:none;color:inherit;
   opacity:1;font:inherit;font-variant-numeric:lining-nums tabular-nums}
 #load-enter:disabled{cursor:default}
+.reader-timeout #slow-projects[hidden]{display:block}
 #slow-projects{position:absolute;top:calc(50% + 2.4em);left:50%;transform:translateX(-50%)}
 #slow-projects,#view-projects,#project-choices button{color:inherit;font:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
 #game-flow[data-direct] #game-landing{visibility:hidden;pointer-events:none}
@@ -133,10 +147,11 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 #load-words.ready + span{visibility:hidden}
 @keyframes load-languages{from{transform:translateY(0)}to{transform:translateY(-100%)}}
 @media(prefers-reduced-motion:reduce){#load-words.ready{animation:none}}
-</style><link rel="stylesheet" href="lab.css?v=72"><link rel="stylesheet" href="lab-display.css?v=1"><link rel="stylesheet" href="lab-replay.css?v=1"><link rel="stylesheet" href="project-stories.css?v=5"><link rel="stylesheet" href="field-experience.css?v=3"></head><body>
+</style><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="lab.css?v=72"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="lab-display.css?v=1"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="lab-replay.css?v=1"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="project-stories.css?v=5"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="field-experience.css?v=3"></head><body>
+<noscript><a href="projects.html">View projects</a></noscript>
 <div id="site-loader">
   <button type="button" id="load-enter" disabled aria-label="Enter site while loading"><span id="load-progress">0%</span></button>
-  <button type="button" id="slow-projects" hidden>View projects</button>
+  <a id="slow-projects" href="projects.html" hidden>View projects</a>
   <div id="load-label" aria-hidden="true"><img id="load-words" src="assets/loading-words.svg" alt="" onload="this.classList.add('ready')"><span>LOADING</span></div>
   <span class="sr-only" id="load-status" role="progressbar" aria-label="Loading the portfolio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
 </div>
@@ -500,7 +515,7 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
             </header>
             <div class="frames gate-views">
               <img loading="lazy" decoding="async" src="assets/lab/laser-gate.webp" width="1040" height="585" alt="A laser gate blocks blue’s corridor.">
-              <img loading="lazy" decoding="async" class="key-shot" src="assets/lab/blue-console.webp" width="976" height="549" alt="Blue works the shield controls, looking through the glass at red and the sweeping beam.">
+              <img loading="lazy" decoding="async" class="key-shot" src="assets/lab/blue-console.webp?v=3" width="976" height="549" alt="Blue works the shield controls, looking through the glass at red and the sweeping beam.">
             </div>
           </li>
           <li>
@@ -578,7 +593,7 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
       </header>
       <div class="perspectives">
         <figure class="before">
-          <img loading="lazy" decoding="async" src="assets/lab/blue-console.webp" width="976" height="549" alt="Blue stands at the shield controls and looks through the glass toward the red walkway.">
+          <img loading="lazy" decoding="async" src="assets/lab/blue-console.webp?v=3" width="976" height="549" alt="Blue stands at the shield controls and looks through the glass toward the red walkway.">
           <figcaption><strong>Before the turnstile</strong>You move the shield from the console.</figcaption>
         </figure>
         <figure class="after">
@@ -987,14 +1002,16 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 <dialog class="folio-viewer" aria-label="Enlarged artwork"><form method="dialog"><button type="button" data-zoom aria-pressed="false">Actual size</button><button aria-label="Close enlarged artwork">Close ×</button></form><div><img alt=""></div></dialog>
 </article></template>
 <!-- End other portfolio projects -->
+
+<script src="games.js?v=31" onerror="offerReader()"></script>
+<script>window.projectMedia={focus(){},need(){}};</script>
+<script src="project-media.js?v=3"></script>
+<script src="site-loading.js?v=6" onerror="offerReader()"></script>
 <script src="project-stories.js?v=4"></script>
-<script src="games.js?v=31"></script>
-<script src="project-media.js?v=2"></script>
-<script src="site-loading.js?v=5" onerror="document.documentElement.classList.remove('site-starting')"></script>
 <script src="lab-runners.js?v=3"></script>
-<script src="lab-scene-gallery.js?v=3"></script>
+<script src="lab-scene-gallery.js?v=4"></script>
 <script src="lab-replay.js?v=1"></script>
 <script src="lab-asset-rail.js?v=1"></script>
 <script src="lab-display.js?v=1"></script>
-<script defer src="assets/three.min.js"></script><script defer src="disc-well.js?v=13.0"></script><script defer src="hardware.js?v=27"></script><script defer src="studio.js?v=28"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=42"></script><script src="a24-dissolve.js?v=40"></script><script src="lab-protocol.js?v=3"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=52"></script><script defer src="optical-disc.js?v=26"></script><script defer src="disc-gallery.js?v=46"></script><script defer src="scene.js?v=44" onerror="gameUnavailable=true;showProjectAccess();siteLoading.finish(Promise.resolve())"></script></body></html>
+<script defer src="assets/three.min.js"></script><script defer src="disc-well.js?v=13.0"></script><script defer src="hardware.js?v=27"></script><script defer src="studio.js?v=28"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=43"></script><script src="a24-dissolve.js?v=40"></script><script src="lab-protocol.js?v=3"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=53"></script><script defer src="optical-disc.js?v=27"></script><script defer src="disc-gallery.js?v=47"></script><script defer src="scene.js?v=45" onerror="offerReader()"></script></body></html>
 

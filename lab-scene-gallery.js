@@ -11,7 +11,7 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
     const titles = slides.map(slide => slide.querySelector('h5').textContent);
     const status = this.querySelector('[role="status"]');
     let current = 0;
-    let requested = 0;
+    let requested = 0, intent = 0;
 
     const thumbs = slides.map((slide, index) => {
       const full = slide.querySelector('img');
@@ -50,8 +50,19 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
 
     async function select(index) {
       const next = (index + slides.length) % slides.length;
+      const token=++intent;
+      if(requested!==current){
+        const stale=slides[requested].querySelector('img');
+        stale.fetchPriority='low';
+        if(!stale.complete)stale.removeAttribute('src');
+      }
       requested = next;
-      if (current === next) return;
+      if(current===next){
+        window.projectMedia?.need(null,'scene-slide');
+        return;
+      }
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      if(token!==intent || !strip.isConnected)return;
       const full = prepareSlide(next);
       full.fetchPriority='high';
       window.projectMedia?.need(full,'scene-slide');
@@ -59,10 +70,10 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
         await full.decode();
       } catch {
         // Keep the local preview available if the larger asset fails to load.
-        if (requested !== next || !thumbs[next].firstElementChild.naturalWidth) return;
+        if (token!==intent || requested !== next || !thumbs[next].firstElementChild.naturalWidth) return;
         full.src = thumbs[next].firstElementChild.src;
       }
-      if (requested !== next || current === next) return;
+      if (token!==intent || requested !== next || current === next) return;
       slides[current].inert = true;
       thumbs[current].setAttribute('aria-pressed', 'false');
       current = next;

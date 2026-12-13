@@ -1,8 +1,9 @@
 const cameraView = {x:0,y:0};
 
 let paint=()=>{},hitConsole=()=>{};
-async function setup(castings,studio){
- const T=THREE,renderer=new T.WebGLRenderer({antialias:true,alpha:false});
+async function setup(castings,studio,renderer){
+ const T=THREE;
+ siteLoading.stage(2);
  const yieldToPage=()=>globalThis.scheduler?.yield ? scheduler.yield() : new Promise(resolve=>setTimeout(resolve,0));
  const manager=new T.LoadingManager();
  const texturesReady=new Promise(resolve=>{manager.onLoad=resolve});
@@ -228,16 +229,23 @@ async function setup(castings,studio){
   zoom=browseZoom;framing=1;lid=1;
   updateCamera();updatePose();
   // Map objects already exist. The driver can compile while their images load.
+  siteLoading.stage(3);
   const hardwarePrograms=renderer.compileAsync(scene,cam);
   gameReading.primeType();
   await yieldToPage();
   try{gameReading.primeWave()}catch(error){console.warn('Wave preparation deferred',error)}
-  await Promise.all([hardwarePrograms,texturesReady.then(()=>rack.prepareTransmissionPrograms())]);
+  await Promise.all([hardwarePrograms,texturesReady.then(async()=>{
+   rack.prepareTransmissionPrograms();
+   try{await rack.submitPrograms()}catch(error){console.warn('Early disc compile skipped',error)}
+  })]);
   await yieldToPage();
+  siteLoading.stage(4);
   const failed=await studio.maps;
   if(failed)throw failed.error;
   renderer.render(scene,cam);
+  siteLoading.stage(5);
   await rack.warm();
+  siteLoading.stage(6);
   // Actually draw the copy shader and exercise the resolve path before interaction.
   if(renderer.capabilities.isWebGL2){
    still=new T.FramebufferTexture(renderer.domElement.width,renderer.domElement.height);
@@ -248,6 +256,7 @@ async function setup(castings,studio){
   }
  } catch (error) {
   await texturesReady;
+  siteLoading.stage(4);
   const failed=await studio.maps;
   if(failed)throw failed.error;
   console.warn('Continuing with on-demand shader compilation.',error);
@@ -324,6 +333,7 @@ async function setup(castings,studio){
   if(currentView!=='games' || operating || stage.dataset.discs!=='loaded')return;
   operating=true;
   const token=++revision;
+  writeRoute('games',true);
   rack.phaseTo('seated');
   if(!await openLid(token))return;
   rack.phaseTo('ejecting');
@@ -367,13 +377,28 @@ async function loadCastings(){
  }
  return geometries;
 }
-const sceneReady=Promise.resolve().then(()=>Promise.all([loadCastings(),loadStudio(THREE)]))
- .then(([geometry,studio])=>setup(geometry,studio)).catch(error=>{
- console.warn('3D display unavailable.',error);
- gameUnavailable=true;
- showProjectAccess();
-});
-if (typeof siteLoading!=='undefined') siteLoading.finish(sceneReady);
+let sceneReady;
+window.ensureConsole=()=>{
+ if(sceneReady)return sceneReady;
+ sceneReady=Promise.resolve().then(async()=>{
+  // One real context, reused for rendering. Avoid all geometry and maps on failure.
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  siteLoading.stage(1);
+  try{
+   const [geometry,studio]=await Promise.all([loadCastings(),loadStudio(THREE)]);
+   await setup(geometry,studio,renderer);
+  }catch(error){renderer.dispose();throw error}
+ }).catch(error=>{
+  console.warn('3D display unavailable.',error);
+  gameUnavailable=true;
+  showProjectAccess();
+ });
+ return sceneReady;
+};
+if(typeof siteLoading!=='undefined' && window.readerReady){
+ const direct=portfolioGames.some(g=>location.hash==='#project/'+g.id);
+ siteLoading.finish(direct?Promise.resolve():window.ensureConsole());
+}else offerReader();
 let drag=null, spring=0;
 function coordinate(distance){
  // The slope decreases continuously as travel increases in any direction.

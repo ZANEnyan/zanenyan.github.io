@@ -3,8 +3,8 @@
 window.projectMedia = (() => {
   const tasks = new Map();
   let ready = false, indexed = false, focusGame = portfolioGames[0]?.id, focusChapter = '';
-  let demand = 0, wake = 0;
-  const latest=new Map();
+  let demand = 0, wake = 0, queued = false;
+  const latest=new Map(),following=new Map();
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const maxWait = 12000;
 
@@ -27,6 +27,8 @@ window.projectMedia = (() => {
     for (const {id} of portfolioGames) {
       const project = document.getElementById('project-'+id)?.content;
       if (!project) continue;
+      const chapters=Array.from(project.querySelectorAll('section[aria-labelledby]'),el=>el.getAttribute('aria-labelledby'));
+      chapters.forEach((chapter,i)=>following.set(id+'/'+chapter,chapters[i+1]));
       for (const el of project.querySelectorAll('img[src], [data-read-src], [data-read-ahead], use[href], [data-atlas], [data-extra-images], .lab-zoom[href], .folio-enlarge[href]')) {
         const chapter = el.closest('section[aria-labelledby]')?.getAttribute('aria-labelledby');
         const opening = el.matches('img[fetchpriority=high]') || Boolean(el.closest('[data-opening-assets]'));
@@ -41,13 +43,14 @@ window.projectMedia = (() => {
 
   function start(task, urgent) {
     const img = new Image();
+    task.lane=urgent?'urgent':'background';
     task.state='loading'; task.image=img; task.tries++;
     const timeout=setTimeout(()=>finish(false),maxWait);
     function finish(ok) {
       clearTimeout(timeout);
       img.onload=img.onerror=null;
       if (!ok) {img.removeAttribute('srcset');img.removeAttribute('src')}
-      task.image=null;task.urgent=0;
+      task.image=null;task.urgent=0;task.lane=null;
       if (!ok && !navigator.onLine) task.tries--;
       task.state=ok ? 'done' : task.tries<2 ? 'waiting' : 'failed';
       task.retryAt=ok ? 0 : Date.now()+1500;
@@ -62,8 +65,11 @@ window.projectMedia = (() => {
   function rank(task) {
     let best=5;
     for (const place of task.places) {
-      if (place.id===focusGame && (place.opening || (focusChapter && place.chapter===focusChapter))) return 0;
-      best=Math.min(best,place.opening ? 1 : place.id===focusGame ? 2 : 3);
+      if(place.id===focusGame){
+        if(focusChapter ? place.chapter===focusChapter : place.opening)return 0;
+        if(focusChapter && place.chapter && place.chapter===following.get(focusGame+'/'+focusChapter))best=Math.min(best,1);
+      }
+      best=Math.min(best,place.opening ? 2 : place.id===focusGame ? 3 : 4);
     }
     return best;
   }
@@ -74,12 +80,15 @@ window.projectMedia = (() => {
     const loading=list.filter(t=>t.state==='loading');
     const waiting=list.filter(t=>t.state==='waiting' && t.retryAt<=now);
     const urgent=waiting.filter(t=>t.urgent).sort((a,b)=>b.urgent-a.urgent);
-    if (urgent.length && loading.filter(t=>t.urgent).length<2) {
+    if (urgent.length && loading.filter(t=>t.lane==='urgent').length<2) {
       start(urgent[0],true);
-      if (urgent.length>1) pump();
+      pump();
       return;
     }
-    if (loading.length) return;
+    // A superseded transfer still occupies its lane until it actually finishes.
+    // Keep a single background transfer on healthy links.
+    const slow=/2g/.test(navigator.connection?.effectiveType||'');
+    if (loading.some(t=>t.lane==='background') || (slow && loading.length)) return;
     const background=waiting.filter(task=>!reducedMotion.matches || task.places.some(place=>!place.motionOnly));
     if (!navigator.connection?.saveData && background.length) {
       background.sort((a,b)=>a.tries-b.tries || rank(a)-rank(b));
@@ -93,14 +102,21 @@ window.projectMedia = (() => {
     const task=describe(source);
     if (slot) {
       const previous=latest.get(slot);
-      if (previous && previous!==task) previous.urgent=0;
+      if (previous && previous!==task) {
+        latest.delete(slot);
+        if(![...latest.values()].includes(previous)){
+          previous.urgent=0;
+          if(previous.image)previous.image.fetchPriority='low';
+        }
+      }
       latest.set(slot,task);
     }
     if (!task || task.state==='done') return;
     if (task.state==='failed') {task.state='waiting';task.tries=0}
     task.retryAt=0;task.urgent=++demand;
     if (task.image) task.image.fetchPriority='high';
-    pump();
+    // Collapse synchronous selections from one gallery to its newest image.
+    if(!queued){queued=true;queueMicrotask(()=>{queued=false;pump()})}
   }
   function focus(gameId,chapter='') {
     if (!gameId || (focusGame===gameId && focusChapter===chapter)) return;

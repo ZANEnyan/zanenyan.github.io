@@ -178,6 +178,28 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     lastFrame=0; speed=0; selected=-1; position=goal; snapshots=[];
     trackMouse=false;hover=-1;mouseTime=-Infinity;sweepSpeed.set(0,0);caption();
   }
+  // Submit both opaque and fading variants before waiting for the hardware.
+  // Compilation only. Never overlap draws that share the renderer or its depth.
+  function submitPrograms(){
+    if(!items.length)return;
+    const mapping=renderer.toneMapping, flags=[];
+    try{
+      renderer.toneMapping=T.ACESFilmicToneMapping;
+      for(const {disc} of items)disc.visible=true;
+      const opaque=renderer.compileAsync(discScene,galleryLens);
+      if(items.length>1){
+        for(const item of items.slice(1))for(const mat of item.surfaces){
+          flags.push([mat,mat.transparent]);mat.transparent=true;
+        }
+        return Promise.all([opaque,renderer.compileAsync(discScene,camera)]);
+      }
+      return opaque;
+    }finally{
+      for(const [mat,value] of flags)mat.transparent=value;
+      for(const {disc} of items)disc.visible=false;
+      renderer.toneMapping=mapping;
+    }
+  }
   // Match the linear offscreen pass Three.js r160 uses to render transmission.
   // Keep the real materials so their linked programs are reused in both draws.
   function prepareTransmissionPrograms() {
@@ -745,7 +767,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (detail.hidden) pick(centreSlot());
     else flow.scrollTo({top:flow.clientHeight,behavior:reduced.matches?'instant':'smooth'});
   });
-  return {prepare,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,
+  return {prepare,submitPrograms,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,
     travelling:()=>phase==='entering' || phase==='inserting' || phase==='ejecting' ||
       (phase==='browsing' && (!rackSettled() || movingSurface || gesture?.mode==='browse' ||
         gesture?.mode==='spin')),

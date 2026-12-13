@@ -32,7 +32,7 @@ function showProjectAccess(){
  projectButton.hidden=false;
 }
 window.addEventListener('entry-delayed',()=>{entryDelayed=true;showProjectAccess()});
-function showProjects(){
+function showProjects(selectedId){
  directProjects=true;
  if(currentView!=='games')navigateTo('games');
  if(gameFlow.hasAttribute('data-reading'))gameReading.close();
@@ -43,6 +43,9 @@ function showProjects(){
   gameReading.open(game.id,true);
   gameFlow.focus({preventScroll:true});
  };
+ const requested=available.find(game=>game.id===selectedId);
+ if(requested){read(requested);return}
+ writeRoute('games');
  if(available.length===1){read(available[0]);return}
  projectButton.hidden=true;gamePanel.hidden=false;gameStatus.textContent='Projects';
  choices.replaceChildren(...available.map(game=>{
@@ -54,12 +57,15 @@ function showProjects(){
 }
 projectButton.addEventListener('click',showProjects);
 let returnToGameDiscs = null;
-gsap.registerPlugin(ScrollTrigger);
-gsap.ticker.lagSmoothing(0);
+const hasTimeline=Boolean(window.gsap && window.ScrollTrigger);
+if(hasTimeline){
+ gsap.registerPlugin(ScrollTrigger);
+ gsap.ticker.lagSmoothing(0);
+}
 let readingScroll=null;
 function tickReadingScroll(seconds){readingScroll?.raf(seconds*1000)}
 function setReadingScroll(panel){
- const wrapper=reduced.matches?null:panel;
+ const wrapper=reduced.matches || !hasTimeline || !window.Lenis ? null : panel;
  if((readingScroll?.options.wrapper || null)===wrapper)return;
  gsap.ticker.remove(tickReadingScroll);
  readingScroll?.destroy();readingScroll=null;
@@ -233,6 +239,8 @@ function navigateTo(next){
  const start=source.getBoundingClientRect();
  endFlight();
  currentView=next;
+ writeRoute(next);
+ if(next==='home' || (next==='games' && !directProjects))window.ensureConsole?.();
  gameReading.readAhead(next==='home' || next==='games' ? portfolioGames[0]?.id : null);
  main.dataset.view=next;
  updateFooter();
@@ -273,7 +281,7 @@ for(const button of footerButtons){
  bindControl(button,()=>{
   const target=button.dataset.view;
   if(target!==currentView){navigateTo(target);return}
-  if(target==='games'){if(directProjects)showProjects();else returnToGameDiscs?.();return}
+  if(target==='games'){toRack();return}
   const page=button.closest('.page');
   if(page){
    page.querySelector('h2').focus({preventScroll:true});
@@ -298,3 +306,49 @@ if(document.documentElement.classList.contains('site-starting')){
 }else{
  restartWordmarks(1);
 }
+
+// Shareable hash routes also work on static hosts and under a project subpath.
+let restoringRoute=false;
+function writeRoute(route,replace=false){
+ if(restoringRoute)return;
+ const hash=route==='home'?'':'#'+route;
+ if(location.hash===hash)return;
+ const fromRack=route.startsWith('project/') && location.hash==='#games';
+ if(replace && route==='games' && history.state?.fromRack && history.state.route===location.hash.slice(1)){
+  history.back();
+  return;
+ }
+ history[replace?'replaceState':'pushState']({route,fromRack},'',location.pathname+location.search+hash);
+}
+function toRack(){
+ if(directProjects){
+  gameReading.close();choices.replaceChildren();
+  if(!setGameCamera){
+   if(gameUnavailable || entryDelayed){showProjects();return}
+   directProjects=false;
+   writeRoute('games',true);
+   gamePanel.hidden=false;gameStatus.textContent='Loading console…';
+   window.ensureConsole?.();return;
+  }
+  directProjects=false;gamePanel.hidden=true;
+  writeRoute('games',true);setGameCamera(true);
+ }else returnToGameDiscs?.();
+}
+function restoreRoute(){
+ const route=location.hash.slice(1);
+ const id=route.startsWith('project/') && route.slice(8);
+ restoringRoute=true;
+ try{
+  if(id && portfolioGames.some(g=>g.id===id)){
+   if(gameFlow.hasAttribute('data-reading') && document.getElementById('game-detail').dataset.gameId===id)return;
+   if(currentView==='games' && !directProjects)setGameCamera?.(false);
+   showProjects(id);
+  }else if(route==='games' && currentView==='games'){
+   if(gameFlow.hasAttribute('data-reading'))toRack();
+  }else navigateTo(['games','resume','contact'].includes(route)?route:'home');
+ }finally{restoringRoute=false}
+}
+window.addEventListener('site-ready',()=>{
+ restoreRoute();
+ window.addEventListener('hashchange',restoreRoute);
+},{once:true});
