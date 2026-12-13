@@ -1,21 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>
-if (window.self === window.top && location.pathname.endsWith('/') &&
-    ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
-  location.replace('preview.html' + location.search + location.hash);
-}
-document.documentElement.classList.add('site-starting');
+document.documentElement.classList.add('site-starting','booted');
 // The escape route cannot depend on the parser reaching any external script.
-window.offerReader = () => {
- const link=document.getElementById('slow-projects');
- if(link)link.hidden=false;
- else document.documentElement.classList.add('reader-timeout');
+window.offerReader = (reason='startup') => {
+ if(!document.documentElement.classList.contains('site-starting'))return;
+ const project=/^#project\/([a-z0-9-]+)$/.exec(location.hash);
+ const url='projects.html#'+reason+(project?'-'+project[1]:'');
+ location.replace(url);
 };
-window.readerDeadline=setTimeout(window.offerReader,18000);
 </script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond.woff2" crossorigin><title>Zanen Yan</title>
 <style>
 @font-face{font-family:"EB Garamond";src:url("assets/fonts/eb-garamond.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
-*{box-sizing:border-box}body{margin:0;color:#191815;background:#f6f5f4;font-family:"EB Garamond",Georgia,serif;font-weight:400;overflow:hidden}main{position:relative;height:100svh}#stage{position:absolute;inset:0;touch-action:none;cursor:grab;background:url(assets/fallback.webp?v=13) center 44%/max(100%,min(177.68svh,246vw)) auto no-repeat}#stage:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
+*{box-sizing:border-box}body{margin:0;color:#191815;background:#f6f5f4;font-family:"EB Garamond",Georgia,serif;font-weight:400;overflow:hidden}main{position:relative;height:100svh}#stage{position:absolute;inset:0;touch-action:none;cursor:grab}#stage[data-unavailable]{background:url(assets/fallback.webp?v=13) center 44%/max(100%,min(177.68svh,246vw)) auto no-repeat}#stage:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
 main{--site-nav-size:clamp(20px,1.58vw,40px)}
 nav{position:absolute;z-index:3;inset-inline:2vw;top:max(0px,calc(2.2svh - 10px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;font-size:var(--site-nav-size);pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -114,7 +110,8 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.nav-label,.page,.page[data-open],#stage{transition:none}}
 /* The entry screen uses the same paper and ink as the homepage. */
-#site-loader{display:none}
+#site-loader,.booted #boot-help,html:not(.booted) main{display:none}
+#boot-help{display:block;margin:15vh auto;text-align:center;color:inherit;font:1.35rem Georgia,serif}
 .site-starting #site-loader{position:fixed;inset:0;z-index:20;display:grid;align-items:center;
   grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(32px,8vw,144px);
   background:#f6f5f4;color:#191815;font:500 clamp(18px,2.1vw,32px)/1.6 "EB Garamond",Georgia,serif}
@@ -134,10 +131,7 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 }
 #load-enter{justify-self:end;min-height:44px;padding:0;border:0;background:none;color:inherit;
   opacity:1;font:inherit;font-variant-numeric:lining-nums tabular-nums}
-#load-enter:disabled{cursor:default}
-.reader-timeout #slow-projects[hidden]{display:block}
-#slow-projects{position:absolute;top:calc(50% + 2.4em);left:50%;transform:translateX(-50%)}
-#slow-projects,#view-projects,#project-choices button{color:inherit;font:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
+#view-projects,#project-choices button{color:inherit;font:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
 #game-flow[data-direct] #game-landing{visibility:hidden;pointer-events:none}
 #game-flow[data-direct] #game-detail>article{padding-top:clamp(65px,8svh,106px)}
 #load-label{--load-frames:10;--cut:200ms;--row:1.6em;position:relative;
@@ -147,11 +141,23 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 #load-words.ready + span{visibility:hidden}
 @keyframes load-languages{from{transform:translateY(0)}to{transform:translateY(-100%)}}
 @media(prefers-reduced-motion:reduce){#load-words.ready{animation:none}}
-</style><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="lab.css?v=72"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="lab-display.css?v=1"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="lab-replay.css?v=1"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="project-stories.css?v=5"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader()" href="field-experience.css?v=3"></head><body>
-<noscript><a href="projects.html">View projects</a></noscript>
+</style><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader('error')" href="lab.css?v=72"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader('error')" href="lab-display.css?v=1"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader('error')" href="lab-replay.css?v=1"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader('error')" href="project-stories.css?v=5"><link rel="stylesheet" media="print" onload="this.media='all'" onerror="this.dataset.failed=1;offerReader('error')" href="field-experience.css?v=3"></head><body>
+<noscript>
+<style>
+main,#site-loader,#boot-help,.requested-pdf{display:none!important}
+.requested-pdf:target{display:block!important;text-align:center;line-height:44px;color:#191815;font:18px/44px Georgia,serif}
+#pdf-reader{position:fixed;inset:0;width:100%;height:100%;border:none}
+.requested-pdf:target~#pdf-reader{top:44px;height:calc(100% - 44px)}
+</style>
+<a class="requested-pdf" id="project/lab" href="portfolios/lab.pdf" target="_blank" rel="noopener noreferrer">Open L.A.B. PDF ↗</a>
+<a class="requested-pdf" id="project/border" href="portfolios/border.pdf" target="_blank" rel="noopener noreferrer">Open BORDER PDF ↗</a>
+<a class="requested-pdf" id="project/the-hours-before" href="portfolios/the-hours-before.pdf" target="_blank" rel="noopener noreferrer">Open The Hours Before PDF ↗</a>
+<a class="requested-pdf" id="project/northcut" href="portfolios/northcut.pdf" target="_blank" rel="noopener noreferrer">Open NORTHCUT PDF ↗</a>
+<iframe id="pdf-reader" title="Game Design Portfolio — PDF edition" src="projects.html#off"></iframe>
+</noscript>
+<a id="boot-help" href="projects.html#startup">Interactive portfolio unavailable. View PDF portfolios ↗</a>
 <div id="site-loader">
-  <button type="button" id="load-enter" disabled aria-label="Enter site while loading"><span id="load-progress">0%</span></button>
-  <a id="slow-projects" href="projects.html" hidden>View projects</a>
+  <span id="load-enter" aria-hidden="true"><span id="load-progress">0%</span></span>
   <div id="load-label" aria-hidden="true"><img id="load-words" src="assets/loading-words.svg" alt="" onload="this.classList.add('ready')"><span>LOADING</span></div>
   <span class="sr-only" id="load-status" role="progressbar" aria-label="Loading the portfolio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
 </div>
@@ -1003,15 +1009,15 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 </article></template>
 <!-- End other portfolio projects -->
 
-<script src="games.js?v=31" onerror="offerReader()"></script>
+<script src="games.js?v=31" onerror="offerReader('error')"></script>
 <script>window.projectMedia={focus(){},need(){}};</script>
 <script src="project-media.js?v=3"></script>
-<script src="site-loading.js?v=6" onerror="offerReader()"></script>
+<script src="site-loading.js?v=8" onerror="offerReader('error')"></script>
 <script src="project-stories.js?v=4"></script>
 <script src="lab-runners.js?v=3"></script>
 <script src="lab-scene-gallery.js?v=4"></script>
 <script src="lab-replay.js?v=1"></script>
 <script src="lab-asset-rail.js?v=1"></script>
 <script src="lab-display.js?v=1"></script>
-<script defer src="assets/three.min.js"></script><script defer src="disc-well.js?v=13.0"></script><script defer src="hardware.js?v=27"></script><script defer src="studio.js?v=28"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=44"></script><script src="a24-dissolve.js?v=40"></script><script src="lab-protocol.js?v=3"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=53"></script><script defer src="optical-disc.js?v=27"></script><script defer src="disc-gallery.js?v=47"></script><script defer src="scene.js?v=45" onerror="offerReader()"></script></body></html>
+<script defer src="assets/three.min.js"></script><script defer src="disc-well.js?v=13.0"></script><script defer src="hardware.js?v=27"></script><script defer src="studio.js?v=28"></script><script src="assets/vendor/gsap.min.js"></script><script src="assets/vendor/ScrollTrigger.min.js"></script><script src="assets/vendor/lenis.min.js"></script><script src="navigation.js?v=46" onerror="offerReader('error')"></script><script src="a24-dissolve.js?v=40"></script><script src="lab-protocol.js?v=3"></script><script src="lab-route.js?v=3"></script><script src="game-reading.js?v=53" onerror="offerReader('error')"></script><script defer src="optical-disc.js?v=27"></script><script defer src="disc-gallery.js?v=47"></script><script defer src="scene.js?v=45" onerror="if(window.readerReady && typeof siteLoading!=='undefined'){gameUnavailable=true;showProjectAccess();siteLoading.finish(Promise.resolve())}else offerReader('error')"></script></body></html>
 

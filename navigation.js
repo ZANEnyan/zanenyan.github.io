@@ -22,16 +22,16 @@ const nameAsset = 'assets/wordmarks.svg?v=33#';
 let wordFrame = 0, wordTimer;
 let currentView = 'home', flight = null;
 let setGameCamera = null, gameUnavailable = false;
-let directProjects=false, entryDelayed=false;
+let directProjects=false;
 const projectButton=document.querySelector('#view-projects');
 const choices=document.querySelector('#project-choices');
 function showProjectAccess(){
+ if(gameUnavailable)stage.setAttribute('data-unavailable','');
  if(directProjects || !['home','games'].includes(currentView))return;
  gamePanel.hidden=false;
  gameStatus.textContent=gameUnavailable?'3D preview unavailable.':'Loading console…';
  projectButton.hidden=false;
 }
-window.addEventListener('entry-delayed',()=>{entryDelayed=true;showProjectAccess()});
 function showProjects(selectedId){
  directProjects=true;
  if(currentView!=='games')navigateTo('games');
@@ -271,10 +271,10 @@ function navigateTo(next){
   else if(next==='games'){
    gamePanel.hidden=false;
    gameStatus.textContent='Loading console…';
-   if(gameUnavailable || entryDelayed)showProjectAccess();
+   if(gameUnavailable)showProjectAccess();
   }
  }
- if(next==='home' && (gameUnavailable || (entryDelayed && !setGameCamera)))showProjectAccess();
+ if(next==='home' && (gameUnavailable))showProjectAccess();
 }
 
 for(const button of sectionButtons)bindControl(button,()=>navigateTo(button.id));
@@ -326,7 +326,7 @@ function toRack(){
  if(directProjects){
   gameReading.close();choices.replaceChildren();
   if(!setGameCamera){
-   if(gameUnavailable || entryDelayed){showProjects();return}
+   if(gameUnavailable){showProjects();return}
    directProjects=false;
    writeRoute('games',true);
    gamePanel.hidden=false;gameStatus.textContent='Loading console…';
