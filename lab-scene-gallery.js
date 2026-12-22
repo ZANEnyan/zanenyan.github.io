@@ -67,7 +67,7 @@ customElements.define('lab-scene-gallery', class extends HTMLElement {
       full.fetchPriority='high';
       window.projectMedia?.need(full,'scene-slide');
       try {
-        await full.decode();
+        await delivery.decode(full);
       } catch {
         // Keep the local preview available if the larger asset fails to load.
         if (token!==intent || requested !== next || !thumbs[next].firstElementChild.naturalWidth) return;

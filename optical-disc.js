@@ -5,7 +5,7 @@
 function loadDiscReflection(T,renderer) {
   let texture;
   const ready=new Promise(resolve=>{
-    texture=new T.TextureLoader().load('assets/discs/reflection.webp',resolve,undefined,error=>{
+    texture=delivery.textureLoader(T).load('assets/discs/reflection.webp',resolve,undefined,error=>{
       console.warn('Disc reflection unavailable.',error);
       resolve(null);
     });
@@ -15,8 +15,8 @@ function loadDiscReflection(T,renderer) {
   return {texture,ready};
 }
 
-function makeDiscFactory(T, renderer, redraw, manager, games, reflection) {
-  const loader = new T.TextureLoader(manager).setPath('assets/discs/');
+function makeDiscFactory(T, renderer, redraw, manager, games, reflection, signal) {
+  const loader = delivery.textureLoader(T,manager).setPath('assets/discs/');
   function texture(file, color = false) {
     const map = loader.load(file + '.webp', redraw);
     if (color) map.colorSpace = T.SRGBColorSpace;
@@ -40,12 +40,10 @@ function makeDiscFactory(T, renderer, redraw, manager, games, reflection) {
     pendingPrints.add(game.id);
     const url='assets/discs/'+game.discPrint;
     const img=new Image();
+    img.crossOrigin='anonymous';
     if(required)manager.itemStart(url);
-    let timer;
-    img.src=url;
-    Promise.race([img.decode(),new Promise((_,reject)=>{
-      timer=setTimeout(()=>reject(new Error('Disc print timeout')),10000);
-    })]).then(()=>{
+    delivery.decode(img,url).then(()=>{
+      if(signal?.aborted)return;
       const map=new T.Texture(img);
       map.name=game.id;
       map.colorSpace=T.SRGBColorSpace;
@@ -57,7 +55,7 @@ function makeDiscFactory(T, renderer, redraw, manager, games, reflection) {
     }).catch(error=>{
       console.warn('Using blank disc for '+game.id,error);
       prints.delete(game.id);
-    }).finally(()=>{clearTimeout(timer);if(required)manager.itemEnd(url)});
+    }).finally(()=>{if(required)manager.itemEnd(url)});
   }
   // Exactly the logical steps used by the first four physical slots.
   const visible=Math.min(games.length,4);
@@ -66,9 +64,10 @@ function makeDiscFactory(T, renderer, redraw, manager, games, reflection) {
     for(const game of games){
       if(pendingPrints.has(game.id))continue;
       await new Promise(resolve=>setTimeout(resolve,240));
+      if(signal?.aborted)return;
       loadPrint(game,false);
     }
-  },{once:true});
+  },{once:true,signal});
   const face = surface({
     map: blank, metalness: .48, roughness: .42, clearcoat: .8, clearcoatRoughness: 0,
     roughnessMap: texture('print-roughness'), normalMap: relief,

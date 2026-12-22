@@ -1,4 +1,4 @@
-function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager, reflection, quickEntry=false) {
+function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, manager, reflection, quickEntry=false, signal) {
   const slotCount=Math.min(4,games.length);
   const leftSlots=Math.floor(slotCount/2), rightSlots=slotCount-leftSlots-1;
   const controls = document.querySelector('#disc-controls');
@@ -73,6 +73,13 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   const titleObserver=new ResizeObserver(fitTitle);
   titleObserver.observe(title);
   titleObserver.observe(titleText);
+  signal?.addEventListener('abort',()=>{
+    titleObserver.disconnect();
+    // Invalidate deferred picks without closing a mounted project.
+    phase='away';resetMotion();
+    if(gesture && stage.hasPointerCapture(gesture.id))stage.releasePointerCapture(gesture.id);
+    gesture=null;
+  },{once:true});
   function phaseTo(value) {
     if(value!=='browsing')resetMotion();
     phase = value;
@@ -142,7 +149,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   }
   function prepare() {
     if (slotCount && !items.length) {
-      const create = makeDiscFactory(T,renderer,redraw,manager,games,reflection);
+      const create = makeDiscFactory(T,renderer,redraw,manager,games,reflection,signal);
       items = Array.from({length:slotCount},(_,index) => {
         const item = create();
         // Keep a single lighting program through the entire arc. In r160 the
@@ -253,11 +260,13 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       for (const item of items) item.disc.visible=true;
       layoutRack(performance.now(),true);
       await renderer.compileAsync(discScene,galleryLens);
+      if(signal?.aborted)return;
       drawDiscs();
       captureInsertion(centreSlot());
       progress=.025;
       layoutInsertion();
       await renderer.compileAsync(discScene,lens);
+      if(signal?.aborted)return;
       drawDiscs();
       // First transparent side discs, then mixed lighting, then just the seated disc.
       for(const t of [.36,1]){
@@ -325,7 +334,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     captureInsertion(index);
     position=goal;speed=0;
     hover=-1; spinning=-1; spinX=spinY=0;
-    progress=0; phaseTo('inserting'); insert();
+    progress=0; phaseTo('inserting'); insert(items[selected].game.id);
   }
   function checkPick(){
     if(!pending)return;
@@ -340,7 +349,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){earlyStep=0;cancelPick()}
-  });
+  },{signal});
   function captureInsertion(index) {
     selected=index;
     const side=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion);
@@ -722,11 +731,11 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     }
   }
   for (const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])
-    stage.addEventListener(event,pointer,true);
+    stage.addEventListener(event,pointer,{capture:true,signal});
   stage.addEventListener('pointerleave',()=>{
     trackMouse=false;mouseTime=-Infinity;sweepSpeed.set(0,0);
     if(hover>=0){hover=-1;redraw()}
-  });
+  },{signal});
   // A24's wheel gesture filter separates individual mouse detents from a trackpad's decay.
   let lastWheel=-Infinity,stepAt=-Infinity,envelope=0,peak=0,pulses=0;
   let armed=true,risingOnly=false,accumulated=0,wheelSign=0;
@@ -760,7 +769,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       armed=false;stepAt=now;peak=amount;pulses=accumulated=0;
       stepBy(sign,500);
     }
-  },{passive:false});
+  },{passive:false,signal});
   document.addEventListener('keydown',event=>{
     if (!canStep() || gesture || event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key==='ArrowLeft' || event.key==='ArrowRight') {
@@ -768,13 +777,13 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     } else if (event.target===stage && (event.key==='Enter' || event.key===' ')) {
       event.preventDefault();event.stopImmediatePropagation();pick(centreSlot());
     }
-  },true);
-  bindControl(previous,()=>go(goal-1));
-  bindControl(next,()=>go(goal+1));
+  },{capture:true,signal});
+  bindControl(previous,()=>go(goal-1),signal);
+  bindControl(next,()=>go(goal+1),signal);
   bindControl(title,()=>{
     if (detail.hidden) pick(centreSlot());
     else flow.scrollTo({top:flow.clientHeight,behavior:reduced.matches?'instant':'smooth'});
-  });
+  },signal);
   return {prepare,submitPrograms,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,
     travelling:()=>phase==='entering' || phase==='inserting' || phase==='ejecting' ||
       (phase==='browsing' && (!rackSettled() || movingSurface || gesture?.mode==='browse' ||

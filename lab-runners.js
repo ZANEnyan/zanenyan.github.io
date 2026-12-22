@@ -27,7 +27,9 @@ customElements.define('lab-runners', class extends HTMLElement {
     let visible = false;
     this.prepareMedia = () => {
       if (!reduced.matches && !sheet.hasAttribute('src')) {
-        sheet.src = stage.dataset.atlas;
+        delivery.decode(sheet,stage.dataset.atlas).then(()=>{
+          stage.style.setProperty('--stride-sheet', 'url("' + sheet.src + '")');
+        }).catch(()=>{});
         stage.style.setProperty('--stride-sheet', 'url("' + sheet.src + '")');
       }
     };

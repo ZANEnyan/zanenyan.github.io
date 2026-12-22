@@ -31,6 +31,7 @@ const gameReading=(()=>{
    for(const entry of entries){
     if(!entry.isIntersecting || !detail.contains(entry.target))continue;
     const image=entry.target;
+    delivery.watch(image);
     image.fetchPriority='high';
     projectMedia.need(image);
     observer.unobserve(image);
@@ -71,7 +72,7 @@ const gameReading=(()=>{
    img.decoding='async';img.fetchPriority='low';
    img.sizes=src.sizes;img.srcset=src.srcset;img.src=src.getAttribute('src');
    coverImage=img;
-   img.decode().catch(()=>{});
+   delivery.decode(img).catch(()=>{});
   },180);
  }
  // Keep the complete structure and its accessible IDs. Lay out offscreen
@@ -109,7 +110,7 @@ const gameReading=(()=>{
  },true);
 
  function loadDots(){
-  return dotModule ||= import('./lab-dot-field.js?v=4').catch(error=>{
+  return dotModule ||= Promise.resolve(window.labDots).catch(error=>{
    dotModule=null;console.warn('L.A.B. background unavailable',error);
   });
  }
@@ -212,6 +213,7 @@ const gameReading=(()=>{
 
  let mountLife;
  function open(gameId,direct=false){
+  document.getElementById('media-help').hidden=true;
   mountLife=new AbortController();
   flow.toggleAttribute('data-direct',direct);
   projectMedia.focus(gameId);

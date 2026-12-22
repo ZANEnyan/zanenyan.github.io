@@ -42,7 +42,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  const markings=new Map();
  function decal(name,w,h,x,y,z,side='top',parent=root){
   if(!markings.has(name)){
-   const texture=new T.TextureLoader(manager).load('assets/markings/'+name+'.webp?v=11',redraw);
+   const texture=delivery.textureLoader(T,manager).load('assets/markings/'+name+'.webp?v=11',redraw);
    texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
    const ink=new T.MeshPhysicalMaterial({map:texture,roughness:.58,specularIntensity:.32,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
    markings.set(name,ink);
@@ -53,7 +53,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
   return part;
  }
  function relief(name,w,h,x,y,z,parent,strength,base){
-  const load=suffix=>new T.TextureLoader(manager).load('assets/markings/'+name+suffix+'.webp',redraw);
+  const load=suffix=>delivery.textureLoader(T,manager).load('assets/markings/'+name+suffix+'.webp',redraw);
   const mat=base.clone();mat.map=mat.bumpMap=mat.roughnessMap=null;
   mat.normalMap=load('');mat.normalMap.anisotropy=8;mat.normalScale.set(strength,strength);
   if(name==='tablet-relief')mat.userData.tabletLetters=true;
@@ -233,7 +233,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  moldedDisc(6.9,3.45,graphite,0,38.65,-2);
  for(let i=0;i<2;i++){const a=i*2*Math.PI/3;mesh(new T.SphereGeometry(1.25,12,8),steel,6.2*Math.cos(a),40.55,-2+6.2*Math.sin(a))}
  // Recessed cross drives break the reflection in the black-oxide steel heads.
- const oxide=material(0x606063,.36),fasteners=new T.TextureLoader(manager);
+ const oxide=material(0x606063,.36),fasteners=delivery.textureLoader(T,manager);
  oxide.metalness=.72;oxide.map=fasteners.load('assets/screw-oxide.webp',redraw);oxide.map.colorSpace=T.SRGBColorSpace;
  oxide.normalMap=fasteners.load('assets/screw-normal.webp',redraw);
  for(const [x,z,angle] of [[-19.74,-4.84,.24],[15.96,11.88,.77],[-22.6,-39.41,-.47]]){
@@ -250,7 +250,7 @@ function buildHardware(T, scene, redraw, castings, manager) {
  function sticker(name,x,z,w,h){
   const stock=material(0x8b8e8e,.38);
   stock.metalness=.80;stock.userData.silverLabel=true;stock.userData.finish=[.032,.07,.025];
-  stock.map=new T.TextureLoader(manager).load('assets/markings/'+name+'.webp?v=12',redraw);stock.map.anisotropy=8;
+  stock.map=delivery.textureLoader(T,manager).load('assets/markings/'+name+'.webp?v=12',redraw);stock.map.anisotropy=8;
   const g=new T.PlaneGeometry(w,h,50,54),pos=g.attributes.position,uv=g.attributes.uv;
   const corner=.86;
   for(let i=0;i<pos.count;i++){

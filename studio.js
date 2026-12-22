@@ -1,11 +1,11 @@
 // Linear-space surface finishes and softbox visibility in model millimetres.
 async function loadStudio(T){
  const read=async path=>{
-  const response=await fetch('assets/'+path);
+  const response=await delivery.fetch('assets/'+path);
   if(!response.ok)throw new Error('Unable to load '+path);
   return response;
  };
- const loader=new T.TextureLoader().setPath('assets/');
+ const loader=delivery.textureLoader(T).setPath('assets/');
  // Supply stable texture objects to the shader compiler while the large maps stream.
  let finish,visibility;
  const lighting=Promise.all([

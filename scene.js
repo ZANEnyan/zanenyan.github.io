@@ -1,6 +1,7 @@
 let paint=()=>{},hitConsole=()=>{};
-async function setup(castings,studio,renderer,reflection){
+async function setup(castings,studio,renderer,reflection,session){
  const T=THREE;
+ const {signal}=session;
  siteLoading.stage(2);
  const yieldToPage=()=>globalThis.scheduler?.yield ? scheduler.yield() : new Promise(resolve=>setTimeout(resolve,0));
  const manager=new T.LoadingManager();
@@ -8,17 +9,20 @@ async function setup(castings,studio,renderer,reflection){
  manager.itemStart('scene-setup');
  let warming=true;
  await yieldToPage();
+ if(signal.aborted)return;
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,1,50000);
  const bg=0xf6f5f4;scene.background=new T.Color(bg);
  installStudio(T,renderer,scene,studio);
  await yieldToPage();
+ if(signal.aborted)return;
  const floor=studioFloor(T,scene,studio);
  let loadFrame=0,mechanicalFrame=false;
  function repaintAfterLoad(){
-  if(!warming && !mechanicalFrame && !loadFrame)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
+  if(!warming && !mechanicalFrame && !loadFrame && !signal.aborted)loadFrame=requestAnimationFrame(()=>{loadFrame=0;paint()});
  }
  const hw=buildHardware(T,scene,repaintAfterLoad,castings,manager);
  await yieldToPage();
+ if(signal.aborted)return;
  finishHardware(T,hw,studio);
  const updateVents=batchVentRows(T,hw,renderer);
  const homeYaw=.39,homePitch=.55;
@@ -79,7 +83,7 @@ async function setup(castings,studio,renderer,reflection){
  const browseZoom=.88;
  let zoom=0,framing=0,lid=0,powerPress=0,openPress=0,powerLight=0,insertion=0,revision=0,operating=false;
  const quickEntry=new URLSearchParams(location.search).get('entry')!=='classic';
- const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager,reflection.texture,quickEntry);
+ const rack=createDiscGallery(T,scene,cam,renderer,portfolioGames,repaintAfterLoad,loadDisc,manager,reflection.texture,quickEntry,signal);
  rack.prepare();
  manager.itemEnd('scene-setup');
  function updatePose(){
@@ -139,11 +143,16 @@ async function setup(castings,studio,renderer,reflection){
   renderer.copyFramebufferToTexture(origin,still);
   copy.uniforms.still.value=still;
  }
- renderer.domElement.addEventListener('webglcontextlost',invalidate);
  // Select the initial tier during the zoom. Only grade continuous rack motion;
  // idling and a single slow allocation are not evidence of a slow GPU.
  const tiers=[1,.85,.70,.55],intervals=[],samples=[];
  let ratio=1,activeScale=1,tier=0,restoreTimer=0,previousTick=0,drawTime=0;
+ signal.addEventListener('abort',()=>{
+  revision++;
+  if(loadFrame)cancelAnimationFrame(loadFrame);
+  clearTimeout(restoreTimer);
+  invalidate();
+ },{once:true});
  let refine=false,cooldown=0,trial=null,fastWindows=0,holdUntil=0;
  function resetSample(){
   samples.length=0;drawTime=0;trial=null;fastWindows=0;
@@ -235,22 +244,28 @@ async function setup(castings,studio,renderer,reflection){
   // Match the final environment variant. The disc faces already have map
   // objects, so case labels and print downloads need not delay compilation.
   const discPrograms=reflection.ready.then(()=>{
+   if(signal.aborted)return;
    rack.prepareTransmissionPrograms();
    return rack.submitPrograms();
   }).catch(error=>console.warn('Early disc compile skipped',error));
   gameReading.primeType();
   await yieldToPage();
+  if(signal.aborted)return;
   try{gameReading.primeWave()}catch(error){console.warn('Wave preparation deferred',error)}
   // Drawing too early can stall the UI on a synchronous driver wait.
   await Promise.all([hardwarePrograms,discPrograms,texturesReady]);
   await yieldToPage();
+  if(signal.aborted)return;
   siteLoading.stage(4);
   const failed=await studio.maps;
+  if(signal.aborted)return;
   if(failed)throw failed.error;
   renderer.render(scene,cam);
   siteLoading.stage(5);
   await yieldToPage();
+  if(signal.aborted)return;
   await rack.warm();
+  if(signal.aborted)return;
   siteLoading.stage(6);
   // Actually draw the copy shader and exercise the resolve path before interaction.
   if(renderer.capabilities.isWebGL2){
@@ -261,15 +276,19 @@ async function setup(castings,studio,renderer,reflection){
    invalidate();
   }
  } catch (error) {
+  if(signal.aborted)return;
   await Promise.all([reflection.ready,texturesReady]);
+  if(signal.aborted)return;
   siteLoading.stage(4);
   const failed=await studio.maps;
+  if(signal.aborted)return;
   if(failed)throw failed.error;
   console.warn('Continuing with on-demand shader compilation.',error);
  } finally {
   zoom=0;framing=0;lid=0;
  }
  await yieldToPage();
+ if(signal.aborted)return;
  // Let the return animation finish logically behind an opaque text page.
  // Restore the latest pose before the next fade in, including after a resize.
  let suspended=false;
@@ -281,7 +300,7 @@ async function setup(castings,studio,renderer,reflection){
   rack.setProgress(insertion);rack.layout(cameraAnimating);updateResolution();hardware();rack.render(lid);
  };
  warming=false;
- resize();stage.append(renderer.domElement);window.addEventListener('resize',resize);
+ resize();stage.append(renderer.domElement);window.addEventListener('resize',resize,{signal});
  // Changing sections invalidates the entire previous camera/lid sequence.
  function animate(values,ms,token){
   // While mechanical motion runs it owns the gallery clock, including the lid handoff.
@@ -315,17 +334,20 @@ async function setup(castings,studio,renderer,reflection){
  function startBrowsing(){
   operating=false;gamePanel.hidden=true;rack.browse();
  }
- async function loadDisc(){
+ async function loadDisc(gameId){
   const token=++revision;
+  session.inserting=gameId;
   operating=true;insertion=0;
   if(!await animate({insertion:1},900,token))return;
   rack.phaseTo('seated');
   if(!await animate({lid:0},360,token))return;
   rack.phaseTo('loaded');
+  session.inserting=null;
   operating=false;
  }
  setGameCamera=async entering=>{
   const token=++revision;
+  session.inserting=null;
   clearTimeout(restoreTimer);restoreTimer=0;intervals.length=0;previousTick=0;refine=false;holdUntil=0;resetSample();
   operating=true;gamePanel.hidden=true;rack.clear();insertion=0;
   consolePress=null;
@@ -356,7 +378,7 @@ async function setup(castings,studio,renderer,reflection){
  }
  stage.addEventListener('keydown',e=>{
   if(e.key==='Enter' || (e.key===' ' && stage.dataset.discs!=='loaded')){e.preventDefault();operate()}
- });
+ },{signal});
  returnToGameDiscs=operate;
  if(!directProjects){
   gamePanel.hidden=true;projectButton.hidden=true;
@@ -371,7 +393,7 @@ async function setup(castings,studio,renderer,reflection){
 }
 // The two machined case mouldings are standard indexed GLB meshes.
 async function loadCastings(){
- const response=await fetch('assets/ps1-castings.glb?v=11',{priority:'high'});
+ const response=await delivery.fetch('assets/ps1-castings.glb?v=11',{priority:'high'});
  if(!response.ok)throw new Error('Unable to load case geometry');
  const data=await response.arrayBuffer(),header=new DataView(data),jsonBytes=header.getUint32(12,true);
  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,jsonBytes)));
@@ -392,25 +414,76 @@ async function loadCastings(){
 let sceneReady;
 window.ensureConsole=()=>{
  if(sceneReady)return sceneReady;
- sceneReady=Promise.resolve().then(async()=>{
-  // One real context, reused for rendering. Avoid all geometry and maps on failure.
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-  siteLoading.stage(1);
-  try{
+ sceneReady=new Promise(resolve=>{
+  const life=new AbortController(),session={signal:life.signal,inserting:null};
+  let renderer,initialized=false;
+  // This bounds only the optional 3D path. Do not send a slow page to the PDF reader.
+  const deadline=setTimeout(()=>stop(new Error('3D initialization exceeded 30 seconds')),30000);
+  function stop(error){
+   if(life.signal.aborted)return;
+   clearTimeout(deadline);
+   life.abort();
+   console.warn('3D display unavailable.',error);
+   try{
+    gameUnavailable=true;
+    setGameCamera=resumeConsole=returnToGameDiscs=discSurfaceAt=null;
+    paint=hitConsole=()=>{};
+    if(consolePress && stage.hasPointerCapture(consolePress.id))stage.releasePointerCapture(consolePress.id);
+    consolePress=null;
+    stage.onpointerdown=stage.onpointermove=stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=null;
+    delete stage.dataset.discs;
+    document.querySelector('#disc-controls').hidden=true;
+    stage.style.cursor='pointer';
+    stage.setAttribute('role','button');
+    stage.setAttribute('aria-label','View projects');
+    stage.onclick=()=>showProjects();
+    stage.onkeydown=e=>{
+     if(e.key==='Enter' || e.key===' '){e.preventDefault();showProjects()}
+    };
+    gameReading.planCover(null);
+    gameReading.discardPreview();
+    // Keep an open article and its scroll position. If a disc was already
+    // selected when the GPU failed, finish the transition through the HTML reader.
+    if(gameFlow.hasAttribute('data-reading'))directProjects=true;
+    showProjectAccess();
+    if(session.inserting && currentView==='games' && !directProjects)showProjects(session.inserting);
+    queueNavSurfaces();
+   }finally{
+    resolve();
+    if(renderer){
+     renderer.domElement.remove();
+     if(initialized)renderer.dispose();
+     else{
+      // r160 compileAsync polls currentProgram every 10 ms. A lost context
+      // cannot complete that query. Drain it before dropping the material cache.
+      for(const program of renderer.info.programs)program.isReady=()=>true;
+      setTimeout(()=>renderer.dispose(),50);
+     }
+    }
+   }
+  }
+  Promise.resolve().then(async()=>{
+   // One real context, reused for rendering. Avoid all geometry and maps on failure.
+   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+   renderer.domElement.addEventListener('webglcontextlost',()=>stop(new Error('WebGL context lost')),{signal:life.signal});
+   if(renderer.getContext().isContextLost())throw new Error('WebGL context unavailable');
+   siteLoading.stage(1);
    const reflection=portfolioGames.length ? loadDiscReflection(THREE,renderer) : {ready:Promise.resolve()};
    const [geometry,studio]=await Promise.all([loadCastings(),loadStudio(THREE)]);
-   await setup(geometry,studio,renderer,reflection);
-  }catch(error){renderer.dispose();throw error}
- }).catch(error=>{
-  console.warn('3D display unavailable.',error);
-  gameUnavailable=true;
-  showProjectAccess();
+   if(life.signal.aborted)return;
+   await setup(geometry,studio,renderer,reflection,session);
+   if(life.signal.aborted)return;
+   initialized=true;
+   clearTimeout(deadline);
+   resolve();
+  }).catch(stop);
  });
  return sceneReady;
 };
 if(typeof siteLoading!=='undefined' && window.readerReady){
  const direct=portfolioGames.some(g=>location.hash==='#project/'+g.id);
  siteLoading.finish(direct?Promise.resolve():window.ensureConsole());
+ window.consoleStarted=true;
 }else offerReader();
 // Click or tap the console, but never turn a scroll or drag into a selection.
 // The rack owns its own drag and spin gestures during browsing.

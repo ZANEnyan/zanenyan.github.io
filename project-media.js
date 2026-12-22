@@ -56,10 +56,16 @@ window.projectMedia = (() => {
       task.retryAt=ok ? 0 : Date.now()+1500;
       pump();
     }
-    img.onload=()=>finish(true); img.onerror=()=>finish(false);
+    img.onload=()=>finish(true);
+    img.onerror=()=>{
+      const alternative=delivery.mirror(img.currentSrc || img.src);
+      if(!alternative || !urgent){finish(false);return}
+      img.onerror=()=>finish(false);
+      img.removeAttribute('srcset');img.src=alternative;
+    };
     img.fetchPriority=urgent ? 'high' : 'low'; img.decoding='async';
     if (task.srcset) {img.sizes=task.sizes;img.srcset=task.srcset}
-    img.src=task.src;
+    img.src=delivery.source(task.src);
   }
 
   function rank(task) {

@@ -16,7 +16,7 @@ function mountLinkProtocol(hud, signal) {
   let state = 'Normal';
   let position = 0;
   let frameId = 0;
-  const controlsReady = Promise.all(Object.values(parts).map(image => image.decode())).then(
+  const controlsReady = Promise.all(Object.values(parts).map(image => delivery.decode(image))).then(
     () => true, () => false
   );
 

@@ -5,74 +5,42 @@ const siteLoading = (() => {
   const progress = document.querySelector('#load-progress');
   main.inert = true;
 
-  // Prepare the homepage and the first project's opening. Deeper chapters load
-  // as the reader approaches them. sceneReady still covers the entire disc rack.
-  const images = new Set();
-  function addImage(value) {
-    if (!value) return;
-    const url = new URL(value, document.baseURI);
-    if (url.origin !== location.origin || !/\.(webp|png|jpe?g|svg|avif)$/i.test(url.pathname)) return;
-    url.hash = '';
-    images.add(url.href);
-  }
-  for (const el of document.querySelectorAll('#site-loader img[src], main use[href]')) {
-    addImage(el.getAttribute('src') || el.getAttribute('href'));
-  }
+  // The two fonts, all SVG symbols, styles and executable code travel
+  // inside the entry. The only remote reading asset on the gate is a cover.
   const firstId = typeof portfolioGames === 'undefined' ? null :
     (portfolioGames.find(g=>location.hash==='#project/'+g.id) || portfolioGames[0])?.id;
   const project = firstId && document.getElementById('project-' + firstId)?.content;
   const cover = project?.querySelector('img[fetchpriority="high"]');
   const fonts = ['1em "EB Garamond"'];
-  for (const use of project?.querySelectorAll('.lab-opening use[href]') || []) {
-    addImage(use.getAttribute('href'));
-  }
   if (project?.querySelector('.lab-opening')) fonts.push('1em "LAB Montserrat"');
-  const jobs = [...fonts.map(font => () => document.fonts.load(font)),
-    ...Array.from(images, url => () => {
-      const img = new Image();
-      img.src = url;
-      return img.decode();
-    })];
+  const jobs=fonts.map(font=>()=>document.fonts.load(font));
   if (cover) jobs.push(() => {
     const picture = new Image();
     picture.sizes = cover.sizes;
     picture.srcset = cover.srcset;
     picture.src = cover.getAttribute('src');
-    return picture.decode();
+    return delivery.decode(picture);
   });
-  let next = 0, done = 0, sceneProgress = 0;
+  let done = 0, sceneProgress = 0;
   function update() {
     const percent = Math.floor(100 * (done + sceneProgress) / (jobs.length + 7));
     progress.textContent = percent + '%';
     status.setAttribute('aria-valuenow', percent);
   }
-  async function loadBatch() {
-    while (next < jobs.length) {
-      const load = jobs[next++];
-      try {
-        await withTimeout(load);
-      } catch {
-        // Recover an interrupted transfer before opening the site. After a
-        // second failure the normal page element can still request it later.
-        try { await withTimeout(load); }
-        catch (error) { console.warn('Could not prepare a website asset.', error); }
-      }
-      done++;
-      update();
-    }
-  }
-  async function withTimeout(load) {
-    let timer;
-    try {
-      await Promise.race([load(),new Promise((_,reject)=>{
-        timer=setTimeout(()=>reject(new Error('Entry asset timed out')),12000);
-      })]);
-    } finally { clearTimeout(timer); }
-  }
   update();
-  const mediaReady = Promise.all(Array.from({length: 6}, loadBatch));
+  const mediaReady = Promise.all(jobs.map(async load=>{
+    let timer;
+    try{
+      // One bounded request and its alternate. Avoid restarting the entire
+      // chain while an existing alternate is still being decoded.
+      await Promise.race([load(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(new Error('Entry asset timed out')),18500);
+      })]);
+    }catch(error){console.warn('Could not prepare a website asset.',error)}
+    finally{clearTimeout(timer);done++;update()}
+  }));
   function reveal() {
-    if (!root.classList.contains('site-starting')) return;
+    if (!root.classList.contains('site-starting') || document.getElementById('pdf-reader')) return;
     root.classList.remove('site-starting');
     main.inert = false;
     window.dispatchEvent(new Event('site-ready'));
@@ -84,13 +52,6 @@ const siteLoading = (() => {
         await scene;
       } finally {
         if (!window.readerReady) return offerReader();
-        if (document.querySelector('link[rel=stylesheet]:not([media=all])')) {
-          // Never reveal a partially styled project. Only a failed request triggers the PDF edition.
-          const styles=[...document.querySelectorAll('link[rel=stylesheet]')];
-          await Promise.all(styles.map(el=>el.media==='all'||el.dataset.failed ? null :
-            new Promise(resolve=>{el.addEventListener('load',resolve,{once:true});el.addEventListener('error',resolve,{once:true})})));
-          if(styles.some(el=>el.dataset.failed))return offerReader('error');
-        }
         sceneProgress = 7;
         update();
         await mediaReady;

@@ -18,7 +18,7 @@ const gameStatus = document.querySelector('#status');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const wordmarks = ['en','th','fr','ko','ar','cs','ru','ja','zh-Hant','zh-Hans'];
 const englishHold = 4200, fastestCut = 125, slowestCut = 720;
-const nameAsset = 'assets/wordmarks.svg?v=33#';
+const nameAsset = '#';
 let wordFrame = 0, wordTimer;
 let currentView = 'home', flight = null;
 let setGameCamera = null, resumeConsole = null, gameUnavailable = false;
@@ -152,7 +152,7 @@ function showWordmark(){
  footerWord.setAttribute('href',nameAsset + id);
  if(flight)flight.word.setAttribute('href', nameAsset + id);
  for(const label of navigationLabels){
-  label.setAttribute('href','assets/navigation.svg?v=33#' + label.dataset.slot + '-' + id);
+  label.setAttribute('href','#' + label.dataset.slot + '-' + id);
  }
  queueNavSurfaces();
  if(reduced.matches || document.hidden || document.documentElement.classList.contains('site-starting'))return;
@@ -181,13 +181,13 @@ document.addEventListener('click',event=>{
  event.stopImmediatePropagation();
 },true);
 
-function bindControl(button,command){
+function bindControl(button,command,signal){
  let start = null;
  button.addEventListener('pointerdown',event=>{
   start = event.pointerType === 'touch' && event.isPrimary
    ? {id:event.pointerId,x:event.clientX,y:event.clientY} : null;
- });
- button.addEventListener('pointercancel',()=>{start=null});
+ },{signal});
+ button.addEventListener('pointercancel',()=>{start=null},{signal});
  button.addEventListener('pointerup',event=>{
   if(!start || event.pointerId !== start.id)return;
   const distance = Math.hypot(event.clientX-start.x,event.clientY-start.y);
@@ -195,8 +195,8 @@ function bindControl(button,command){
   const rect=button.getBoundingClientRect();
   if(distance<10 && event.clientX>=rect.left && event.clientX<=rect.right &&
      event.clientY>=rect.top && event.clientY<=rect.bottom)command();
- });
- button.addEventListener('click',command);
+ },{signal});
+ button.addEventListener('click',command,{signal});
 }
 
 function endFlight(){
