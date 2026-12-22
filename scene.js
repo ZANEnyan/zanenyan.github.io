@@ -381,7 +381,7 @@ async function setup(castings,studio,renderer,reflection,session){
  },{signal});
  returnToGameDiscs=operate;
  if(!directProjects){
-  gamePanel.hidden=true;projectButton.hidden=true;
+  gamePanel.hidden=true;
   if(currentView==='games')setGameCamera(true);
  }
  hitConsole=e=>{
@@ -433,20 +433,12 @@ window.ensureConsole=()=>{
     stage.onpointerdown=stage.onpointermove=stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=null;
     delete stage.dataset.discs;
     document.querySelector('#disc-controls').hidden=true;
-    stage.style.cursor='pointer';
-    stage.setAttribute('role','button');
-    stage.setAttribute('aria-label','View projects');
-    stage.onclick=()=>showProjects();
-    stage.onkeydown=e=>{
-     if(e.key==='Enter' || e.key===' '){e.preventDefault();showProjects()}
-    };
     gameReading.planCover(null);
     gameReading.discardPreview();
     // Keep an open article and its scroll position. If a disc was already
     // selected when the GPU failed, finish the transition through the HTML reader.
     if(gameFlow.hasAttribute('data-reading'))directProjects=true;
-    showProjectAccess();
-    if(session.inserting && currentView==='games' && !directProjects)showProjects(session.inserting);
+    showProjectAccess(session.inserting);
     queueNavSurfaces();
    }finally{
     resolve();

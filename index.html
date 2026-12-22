@@ -88,15 +88,89 @@ nav[data-scroll-hidden]{translate:0 calc(-100% - 2.2svh)}
 }
 @media(prefers-reduced-motion:reduce){nav,#game-landing{transition:none}}
 main:is([data-view="resume"],[data-view="contact"]) #stage{opacity:0;pointer-events:none}
-.page{--page-headroom:clamp(66px,12svh,130px);--article-margin:clamp(28px,7svh,82px);position:absolute;inset:0;z-index:1;padding-top:var(--page-headroom);overflow:auto;overscroll-behavior:contain;visibility:hidden;opacity:0;transform:translateY(12px);transition:opacity 260ms ease,transform 320ms ease,visibility 0s 320ms}
+.page{position:absolute;inset:0;z-index:1;overflow:auto;overscroll-behavior:contain;visibility:hidden;opacity:0;transform:translateY(12px);transition:opacity 260ms ease,transform 320ms ease,visibility 0s 320ms}
 .page[data-open]{visibility:visible;opacity:1;transform:none;transition:opacity 420ms 100ms ease,transform 520ms 100ms cubic-bezier(.2,.7,.2,1),visibility 0s}
-.page article{max-width:760px;min-height:calc(100svh - var(--page-headroom) - 2 * var(--article-margin));margin:var(--article-margin) auto;padding:0 clamp(24px,5vw,64px) 38px}
-.page h2{font-size:clamp(44px,6.8vw,94px);line-height:1;letter-spacing:-.055em;font-weight:500;margin:0 0 .42em}
-.page p{font-size:clamp(19px,2.1vw,31px);line-height:1.45;letter-spacing:.01em;margin:0 0 .9em}
-.page a{color:inherit;text-underline-offset:.18em}
-.page dl{margin:0}.page dl div{padding:.95em 0;border-top:1px solid #c9c6bf}
-.page dt{font-weight:500;line-height:1.3;color:#55524c;margin-bottom:.28em}
-.page dd{margin:0;font-size:clamp(18px,1.75vw,24px);line-height:1.4;letter-spacing:.01em}
+/* Shared resume and contact pages for the console and the same-site reader. */
+.page{--gutter:3.9vw;--line:#d3d0cc;--text:clamp(17px,1.25vw,24px);padding:0;font-size:var(--text);line-height:1.45;font-weight:400}
+.page article{margin:0;padding:0 var(--gutter)}
+.page dl{margin:0}
+.page .opening{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:1.6vw;align-content:start;padding-top:clamp(126px,35svh,33vw);min-height:92svh}
+.page h2,.page .records h3{font-weight:500;text-transform:uppercase;line-height:1.02;letter-spacing:-.061em;font-kerning:normal;word-spacing:.04em}
+.page h2{grid-column:1/-1;font-size:clamp(72px,6.55vw,154px);margin:0 0 0 -.044em}
+.page h2:focus{outline:0}
+.page .copy{grid-column:7/12;margin-top:clamp(40px,6.6svh,100px);max-width:35em}
+.page h3{font-weight:500;font-size:1.75em;line-height:1.16;letter-spacing:-.025em;margin:0}
+.page p{font-size:inherit;line-height:1.49;letter-spacing:normal;margin:0;text-wrap:pretty}
+.page .copy p+p{margin-top:1em}
+.page .copy .statement-lead{text-wrap:balance}
+.page .copy .statement-lead+p{margin-top:1.75em}
+.page .copy .role{margin-top:.12em;margin-bottom:1.6em}
+.page .copy a{display:inline-block;text-underline-offset:.13em;text-decoration-thickness:1px;padding:.55em 0;margin-top:.9em}
+.page .download{font-size:.88em;letter-spacing:.018em;text-transform:uppercase}
+.page .copy .email{font-size:1.06em;line-height:1.35;letter-spacing:-.012em;margin-top:.8em;min-height:44px}
+.page a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.16em}
+.page a:hover,.page a:focus-visible{color:#7a5142}
+.page a:focus-visible{outline:1px dotted;outline-offset:4px}
+.page .records{padding-top:clamp(85px,13svh,168px)}
+.page .records section+section{margin-top:clamp(66px,10svh,142px)}
+.page .records h3{font-size:clamp(35px,2.95vw,72px);margin:0 0 1em -.035em;letter-spacing:-.046em}
+.page dl div{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:1.6vw;padding:1.16em 0;border-top:1px solid var(--line)}
+.page dt,.page dd{font:inherit;margin:0;color:inherit;line-height:1.4;letter-spacing:normal}
+.page dt{grid-column:span 2;font-variant-numeric:lining-nums}
+.page dd{grid-column:span 8}
+.page dd:last-child:not(:nth-child(2)){grid-column:span 2;text-align:right;color:#645e57}
+.page dd strong{font-weight:500;display:block;font-size:1.12em}
+.page dd span:not(.aside){display:block;color:#5c5751}
+.page dd p{margin-top:.6em;max-width:40em}
+.page .games-list a{font-weight:500}
+.page .games-list dd:nth-child(2){max-width:42em}
+.page #site-footer{--footer-trim:0px;min-height:auto;padding:clamp(110px,19svh,280px) var(--gutter) 3vw;gap:clamp(80px,13svh,170px)}
+#contact-view .opening{min-height:88svh;padding-top:clamp(120px,42svh,37vw)}
+#contact-view .copy{max-width:25em}
+@media(max-width:960px){
+ .page .copy{grid-column:6/13}
+ .page dt{grid-column:span 3}.page dd{grid-column:span 9}
+ .page .games-list dd:nth-child(2){grid-column:span 6}
+ .page dd:last-child:not(:nth-child(2)){grid-column:span 3}
+}
+@media(max-width:640px){
+ .page{--gutter:5.25vw;--text:clamp(16px,4.2vw,18px)}
+ .page .opening{padding-top:clamp(112px,29svh,72vw);min-height:auto}
+ .page h2{font-size:clamp(48px,16vw,77px);letter-spacing:-.056em}
+ .page .copy{grid-column:4/13;margin-top:clamp(30px,6svh,64px)}
+ .page .copy .role{margin-bottom:1.3em}
+ .page h3{font-size:1.55em}
+ .page .records{padding-top:76px}
+ .page .records h3{font-size:clamp(28px,8vw,42px)}
+ .page dl div{grid-template-columns:26% 1fr;gap:6px 12px;padding:1em 0}
+ .page dt,.page dd,.page .games-list dd:nth-child(2),.page dd:last-child:not(:nth-child(2)){grid-column:2;text-align:left}
+ .page dt{grid-column:1;font-size:.89em}
+ .page .games-list dt{grid-column:1/-1;font-size:1.15em}
+ .page .games-list dd:last-child:not(:nth-child(2)){font-size:.9em}
+ .page dd strong{font-size:1.04em}
+ .page #site-footer{padding-bottom:6vw}
+ #contact-view .opening{min-height:82svh}
+}
+@media(max-height:555px) and (min-width:641px){
+ .page .opening{padding-top:20svh}.page h2{font-size:14svh}.page .copy{margin-top:6svh}
+}
+.page dt small{display:block;color:#645e57;font-size:.84em;margin-top:.32em}
+@media(max-width:640px){.page dt small{display:inline-block;margin:0 0 0 .9em;font-size:.76em}}
+
+#contact-view .copy p{font-size:1.75em;line-height:1.16;letter-spacing:-.025em}
+.page .records h3{word-spacing:.08em}
+@media(max-width:640px){
+ #contact-view .opening{padding-top:clamp(110px,38svh,90vw)}
+ #resume-view .opening{padding-top:clamp(98px,23svh,65vw)}
+ #resume-view .copy{margin-top:clamp(26px,5svh,46px)}
+}
+@media(max-height:780px) and (min-width:961px){#resume-view .opening{padding-top:28svh}}
+@media(max-height:555px) and (min-width:641px){#contact-view .opening,#resume-view .opening{padding-top:20svh}}
+@media(max-width:640px) and (max-height:420px){
+ #contact-view .opening{padding-top:max(60px,20svh)}
+ #contact-view h2{font-size:clamp(46px,16svh,62px)}
+ #contact-view .copy{margin-top:6svh}
+}
 #panel{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
 #disc-controls{--rack-size:100svh;position:absolute;left:50%;top:calc(50% + var(--rack-size)*.4055);transform:translate(-50%,-50%);width:min(calc(100% - 24px),calc(var(--rack-size)*.76));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;text-align:center;pointer-events:none}
 #disc-controls button{border:0;background:none;min-height:44px}
@@ -144,7 +218,6 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 }
 #load-enter{justify-self:end;min-height:44px;padding:0;border:0;background:none;color:inherit;
   opacity:1;font:inherit;font-variant-numeric:lining-nums tabular-nums}
-#view-projects,#project-choices button{color:inherit;font:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;min-height:44px}
 #game-flow[data-direct] #game-landing{visibility:hidden;pointer-events:none}
 #game-flow[data-direct] #game-detail>article{padding-top:clamp(65px,8svh,106px)}
 #load-label{--load-frames:10;--cut:200ms;--row:1.6em;position:relative;
@@ -162,8 +235,76 @@ button:focus-visible,#stage:focus-visible{outline:1px dotted #383732;outline-off
 @keyframes offer-access{to{visibility:visible}}
 #media-help{position:fixed;right:2%;bottom:2%;z-index:9}
 main:not([data-view="games"]) #media-help,#game-flow:not([data-reading])~#media-help{display:none}
-#panel:has(#project-choices button){width:min(98%,56rem);white-space:normal}
-#project-choices button{margin-inline:8px}
+/* Same-site selector when the stage cannot render. Keep the note off the home screen. */
+#view-projects{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent}
+#view-projects:focus-visible{outline-offset:-5px}
+#preview-note,.featured-key{display:none}
+main[data-view="games"] #panel:not([hidden]):has(#project-choices button) + #preview-note{display:block}
+#preview-note{
+ position:absolute;inset-inline:0;margin-inline:auto;max-width:calc(100% - 32px);
+ bottom:max(12px,2.1svh,env(safe-area-inset-bottom));text-align:center;text-wrap:balance;
+ font-size:clamp(13px,1vw,16px);line-height:1.22;color:#706c68;pointer-events:none
+}
+@media(max-width:600px){#preview-note{font-size:12px}}
+@media(max-height:520px){#preview-note{font-size:11px;bottom:max(9px,env(safe-area-inset-bottom))}}
+#panel:has(#project-choices button){
+ bottom:max(9svh,calc(36px + env(safe-area-inset-bottom)));width:min(82vw,76rem);text-align:left;white-space:normal
+}
+#panel:has(.featured) .featured-key{
+ display:flex;align-items:center;gap:.38em;position:absolute;top:.5em;right:0;color:#57524e;font-size:clamp(14px,1.2vw,20px)
+}
+#project-choices:not(:empty){
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2vw;margin-top:clamp(8px,1.7svh,24px)
+}
+@media(max-width:600px){
+ #panel:has(#project-choices button){bottom:max(9svh,calc(50px + env(safe-area-inset-bottom)))}
+}
+#project-choices>div{position:relative;border-top:1px solid #a8a39d;padding-top:clamp(9px,1.9svh,24px)}
+#project-choices button{
+ display:block;background:none;border:0;padding:0;text-align:left;min-height:44px;width:100%;
+ font-size:clamp(22px,2.48vw,42px);line-height:1.05;letter-spacing:-.04em
+}
+#project-choices button::after{content:"";position:absolute;inset:0}
+#project-choices small{display:block;color:#625e59;margin-top:.2em;font-size:clamp(14px,1.18vw,19px);line-height:1.18}
+#project-choices .featured{position:relative}
+#project-choices .featured::after,.featured-key::before{content:"";width:.44em;aspect-ratio:1;background:#d94323;clip-path:polygon(100% 50%,68.016% 42.538%,80.759% 19.241%,57.462% 31.984%,50% 0%,42.538% 31.984%,19.241% 19.241%,31.984% 42.538%,0% 50%,31.984% 57.462%,19.241% 80.759%,42.538% 68.016%,50% 100%,57.462% 68.016%,80.759% 80.759%,68.016% 57.462%)}
+#project-choices .featured::after{position:absolute;top:.02em;left:calc(100% + .1em)}
+#panel .featured-key::before{width:.78em}
+#project-choices>div:has(button:focus-visible){border-color:#d94323}
+#project-choices small span{white-space:nowrap}
+@media(max-width:560px),(min-width:961px) and (max-width:1230px){
+ #project-choices small span{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ main[data-flying][data-view="games"] #panel:has(#project-choices button),
+ main[data-flying][data-view="games"] #preview-note{animation:reveal-projects 180ms ease-out 300ms backwards}
+}
+@keyframes reveal-projects{from{opacity:0;pointer-events:none}to{opacity:1}}
+@media(hover:hover){#project-choices>div:hover{border-color:#d94323}#project-choices button:hover{color:#a22d23}}
+@media(max-width:960px) and (min-height:521px){
+ #panel:has(#project-choices button){width:90vw}
+ #project-choices:not(:empty){grid-template-columns:repeat(2,minmax(0,1fr));gap:2svh 4vw}
+ #project-choices button{font-size:clamp(21px,5.5vw,33px)}
+ #panel:has(.featured) .featured-key{top:.24em}
+ #project-choices>div{padding-top:3px}
+}
+@media(max-height:520px){
+ #panel:has(#project-choices button){width:94vw}
+ #project-choices:not(:empty){gap:2vw;margin-top:5px}
+ #project-choices>div{padding-top:0}
+ #project-choices button{font-size:clamp(16px,3.1vw,26px)}
+ #project-choices small{display:none}
+ #panel:has(.featured) .featured-key{top:.24em}
+}
+@media(max-height:640px) and (max-width:680px){
+ #project-choices small{display:none}
+}
+@media(max-width:490px) and (max-height:355px){
+ main[data-view="games"] #stage[data-unavailable]{background-position:center calc(44% - 7svh)}
+}
+@media(max-width:490px) and (max-height:520px){
+ #project-choices:not(:empty){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <noscript>
 <style>
@@ -1185,8 +1326,6 @@ folio-deck{display:block}
 .map-holder{position:relative}
 .map-holder figure img{width:100%;height:auto;max-height:none}
 .map-stop{position:absolute;pointer-events:none;outline:2px solid #ffe5a1;outline-offset:2px;box-shadow:0 0 0 3px #283e31}
-#project-choices:not(:empty){display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.35em;max-width:92vw}
-#panel:has(#project-choices:not(:empty)){width:max-content;padding:12px 16px;background:#f6f5f4f2}
 .folio h3[tabindex="-1"]:focus{outline:0}
 .folio .evidence .folio-cell>p{font-family:"EB Garamond",Georgia,serif;font-size:clamp(19px,1.7vw,30px);line-height:1.22;color:#f5ede2}
 .folio .evidence .folio-cell:nth-child(2)>p{color:#e3e5a8}
@@ -2175,19 +2314,70 @@ folio-deck{display:block}
 <small class="home-credit"><svg viewBox="0 0 212 32" width="212" height="32" role="img" aria-label="© 2026 Zanen Yan"><use href="#copyright-year"></use><use x="65" data-slot="owner" href="#owner-en"></use></svg></small>
 <h1 aria-label="Zanen Yan"><svg viewBox="0 0 1280 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use id="word" href="#en"></use></svg></h1>
 <section class="page" id="resume-view" aria-labelledby="resume-title" inert>
-  <article><h2 id="resume-title" tabindex="-1">Résumé</h2>
-    <dl><div><dt>Education</dt><dd>Digital Media Art<br>Kede College of Capital Normal University</dd></div>
-      <div><dt>Independent game design and development</dt><dd>NORTHCUT, The Hours Before, BORDER, L.A.B.</dd></div>
-      <div><dt>Tools</dt><dd>Unreal Engine and Unity</dd></div></dl>
-  </article>
+ <article>
+  <div class="opening">
+   <h2 id="resume-title" tabindex="-1">Résumé</h2>
+   <div class="copy">
+    <h3>Zanen Yan</h3>
+    <p class="role">Game Designer &amp; Developer</p>
+    <p class="statement-lead">I want every element of a game to feel as though it grew naturally out of the world it inhabits.</p>
+    <p>My work often begins with an intuition. Sometimes a game mechanic excites me. Other times, two seemingly unrelated ideas come together and spark my imagination. I love following that instinct, refining the levels and shaping the world and its visual style around the gameplay until a vague idea grows into a world worth exploring.</p>
+    <p>I can be almost obsessive about making that world feel whole. From the architecture and layout of a space to the way its inhabitants behave, the objects they use, and even the interfaces through which players interact with them, I want everything to follow the internal logic of that world. I’m especially drawn to the dark humor hidden in everyday details and the subtle sense of unease that familiar things can evoke in an unfamiliar context.</p>
+    <p>Yet the more carefully I craft these worlds, the more I find myself wondering how much I should decide as a designer and how much I should leave to the player.</p>
+    <p>I’m fascinated by the moments players bring about through their own actions. Given the same rules and circumstances, two players might make identical choices for entirely different reasons. I’m just as curious about the thoughts behind those choices, even when all I can see as a designer is the action itself.</p>
+    <p>I’ll happily spend hours deliberating over the smallest details of a fictional world, but I want to leave it to players to decide what that world means to them. I hope they walk away with ideas of their own, perhaps even some I never saw coming.</p>
+    <a class="download" href="assets/Zanen-Yan-Resume.pdf" download="Zanen-Yan-Resume.pdf">Download résumé <span>(PDF)</span></a>
+   </div>
+  </div>
+  <div class="records">
+   <section>
+    <h3>Independent games</h3>
+    <dl class="games-list">
+     <div><dt><a href="#project/lab">L.A.B.</a><small>2026</small></dt><dd>Cooperate with a future version of yourself across a glass wall.</dd><dd>Unity</dd></div>
+     <div><dt><a href="#project/border">BORDER</a><small>2026</small></dt><dd>Build questions from travel documents and testimony to expose impostors.</dd><dd>Unreal Engine</dd></div>
+     <div><dt><a href="#project/the-hours-before">The Hours Before</a><small>2025–2026</small></dt><dd>Weigh one more supply run against a dying fire and an approaching blizzard.</dd><dd>Unreal Engine</dd></div>
+     <div><dt><a href="#project/northcut">NORTHCUT</a><small>2025</small></dt><dd>Trace a blocked migration route and clear a path for deer during a wildfire.</dd><dd>Unreal Engine</dd></div>
+    </dl>
+   </section>
+   <section>
+    <h3>Experience</h3>
+    <dl>
+     <div><dt>Jun – Aug 2025</dt><dd><strong>NetEase Media Technology (Beijing) Co., Ltd.</strong><span>Game Product Manager Intern</span><p>Prototyped friend interactions for <em>Eggy Party</em> and documented the new flows with clickable wireframes.</p></dd></div>
+     <div><dt>Jul – Oct 2024</dt><dd><strong>CUE Group</strong><span>Product Assistant</span><p>Helped build the data pipeline and test Animix, a tool for animating facial expressions.</p></dd></div>
+    </dl>
+   </section>
+   <section>
+    <h3>Research</h3>
+    <dl><div><dt>Mar – Aug 2026</dt><dd><strong>Designer-Oriented Procedural Content Generation</strong><p>Compared how map generators use randomness and identified where designers can intervene to shape the player’s experience.</p></dd></div></dl>
+   </section>
+   <section>
+    <h3>Education</h3>
+    <dl><div><dt>2023 – Present</dt><dd><strong>Kede College of Capital Normal University</strong><span>B.A. in Digital Media Art, in progress</span></dd></div></dl>
+   </section>
+   <section>
+    <h3>Selected honors</h3>
+    <dl>
+     <div><dt>2024 – 2026</dt><dd>Excellent Academic Performance Scholarship <span class="aside">(Top 5%)</span></dd></div>
+     <div><dt>2025</dt><dd>University of Cambridge Study Program Scholarship</dd></div>
+    </dl>
+   </section>
+  </div>
+ </article>
 </section>
 <section class="page" id="contact-view" aria-labelledby="contact-title" inert>
-  <article><h2 id="contact-title" tabindex="-1">Contact</h2>
-    <p><a href="mailto:zanenyan@126.com">zanenyan@126.com</a></p>
-  </article>
+ <article>
+  <div class="opening">
+   <h2 id="contact-title" tabindex="-1">Contact</h2>
+   <div class="copy">
+    <p id="contact-line">Your turn.</p>
+    <a class="email" href="mailto:zanenyan@126.com">zanenyan@126.com</a>
+   </div>
+  </div>
+ </article>
 </section>
 <button id="media-help" type="button" hidden onclick="offerReader('manual')">Some images couldn’t load. View PDFs ↗</button>
-<div id="panel" hidden><p id="status" role="status"></p><button type="button" id="view-projects" hidden>View projects</button><div id="project-choices"></div></div>
+<div id="panel" hidden><p id="status" role="status"></p><span class="featured-key">Featured project</span><div id="project-choices" role="group" aria-labelledby="status"></div></div>
+<small id="preview-note">You’re in reading mode. The full site’s interactive 3D console is currently unavailable.</small>
 </main>
 <template id="project-lab">
 <article class="lab-story" aria-label="L.A.B. project" data-nav-surface="dark">
@@ -4609,14 +4799,25 @@ let wordFrame = 0, wordTimer;
 let currentView = 'home', flight = null;
 let setGameCamera = null, resumeConsole = null, gameUnavailable = false;
 let directProjects=false;
-const projectButton=document.querySelector('#view-projects');
 const choices=document.querySelector('#project-choices');
-function showProjectAccess(){
- if(gameUnavailable)stage.setAttribute('data-unavailable','');
- if(directProjects || !['home','games'].includes(currentView))return;
- gamePanel.hidden=false;
- gameStatus.textContent=gameUnavailable?'3D preview unavailable.':'Loading console…';
- projectButton.hidden=false;
+function showProjectAccess(selectedId){
+ stage.setAttribute('data-unavailable','');
+ // Keep the static console as the accessible project shortcut in reading mode.
+ if(!stage.querySelector('#view-projects')){
+  stage.removeAttribute('tabindex');
+  stage.setAttribute('role','region');
+  stage.setAttribute('aria-label','PlayStation');
+  const shortcut=document.createElement('button');
+  shortcut.type='button';
+  shortcut.id='view-projects';
+  shortcut.setAttribute('aria-label','View projects');
+  shortcut.onclick=()=>{
+   if(currentView==='games' && choices.childElementCount)choices.querySelector('button')?.focus();
+   else showProjects();
+  };
+  stage.append(shortcut);
+ }
+ if(currentView==='games' && !directProjects)showProjects(selectedId);
 }
 function showProjects(selectedId){
  directProjects=true;
@@ -4633,15 +4834,33 @@ function showProjects(selectedId){
  if(requested){read(requested);return}
  writeRoute('games');
  if(available.length===1){read(available[0]);return}
- projectButton.hidden=true;gamePanel.hidden=false;gameStatus.textContent='Projects';
+ gamePanel.hidden=false;gameStatus.textContent='Projects';
  choices.replaceChildren(...available.map(game=>{
   const button=document.createElement('button');
   button.dataset.gameId=game.id;
-  button.textContent=game.title;button.onclick=()=>read(game);return button;
+  const item=document.createElement('div');
+  const name=document.createElement('span');
+  const details=document.createElement('small');
+  name.textContent=game.title;
+  if(game.featured){
+   name.className='featured';
+   button.setAttribute('aria-label',game.title+', featured project');
+  }
+  details.id='choice-'+game.id;
+  details.textContent=game.genre || '';
+  if(game.year){
+   const year=document.createElement('span');
+   year.textContent=(game.genre?' · ':'')+game.year;
+   details.append(year);
+  }
+  button.setAttribute('aria-describedby',details.id);
+  button.append(name);
+  button.onclick=()=>read(game);
+  item.append(button,details);
+  return item;
  }));
  choices.querySelector('button')?.focus();
 }
-projectButton.addEventListener('click',showProjects);
 let returnToGameDiscs = null;
 const hasTimeline=Boolean(window.gsap && window.ScrollTrigger);
 if(hasTimeline){
@@ -4822,7 +5041,7 @@ function navigateTo(next){
  if(directProjects && next!=='games'){
   directProjects=false;gameReading.close();choices.replaceChildren();
  }
- gamePanel.hidden=true;projectButton.hidden=true;
+ gamePanel.hidden=true;
  const source=flight?.art || (previous==='home'?headingArt:dockArt);
  const start=source.getBoundingClientRect();
  endFlight();
@@ -4857,12 +5076,10 @@ function navigateTo(next){
   if(directProjects)return;
   if(setGameCamera)setGameCamera(next==='games');
   else if(next==='games'){
-   gamePanel.hidden=false;
-   gameStatus.textContent='Loading console…';
-   if(gameUnavailable)showProjectAccess();
+   if(gameUnavailable)showProjects();
+   else{gamePanel.hidden=false;gameStatus.textContent='Loading console…'}
   }
  }
- if(next==='home' && (gameUnavailable))showProjectAccess();
 }
 
 for(const button of sectionButtons)bindControl(button,()=>navigateTo(button.id));
@@ -9196,7 +9413,7 @@ async function setup(castings,studio,renderer,reflection,session){
  },{signal});
  returnToGameDiscs=operate;
  if(!directProjects){
-  gamePanel.hidden=true;projectButton.hidden=true;
+  gamePanel.hidden=true;
   if(currentView==='games')setGameCamera(true);
  }
  hitConsole=e=>{
@@ -9248,20 +9465,12 @@ window.ensureConsole=()=>{
     stage.onpointerdown=stage.onpointermove=stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=null;
     delete stage.dataset.discs;
     document.querySelector('#disc-controls').hidden=true;
-    stage.style.cursor='pointer';
-    stage.setAttribute('role','button');
-    stage.setAttribute('aria-label','View projects');
-    stage.onclick=()=>showProjects();
-    stage.onkeydown=e=>{
-     if(e.key==='Enter' || e.key===' '){e.preventDefault();showProjects()}
-    };
     gameReading.planCover(null);
     gameReading.discardPreview();
     // Keep an open article and its scroll position. If a disc was already
     // selected when the GPU failed, finish the transition through the HTML reader.
     if(gameFlow.hasAttribute('data-reading'))directProjects=true;
-    showProjectAccess();
-    if(session.inserting && currentView==='games' && !directProjects)showProjects(session.inserting);
+    showProjectAccess(session.inserting);
     queueNavSurfaces();
    }finally{
     resolve();

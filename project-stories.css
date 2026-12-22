@@ -110,8 +110,6 @@ folio-deck{display:block}
 .map-holder{position:relative}
 .map-holder figure img{width:100%;height:auto;max-height:none}
 .map-stop{position:absolute;pointer-events:none;outline:2px solid #ffe5a1;outline-offset:2px;box-shadow:0 0 0 3px #283e31}
-#project-choices:not(:empty){display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.35em;max-width:92vw}
-#panel:has(#project-choices:not(:empty)){width:max-content;padding:12px 16px;background:#f6f5f4f2}
 .folio h3[tabindex="-1"]:focus{outline:0}
 .folio .evidence .folio-cell>p{font-family:"EB Garamond",Georgia,serif;font-size:clamp(19px,1.7vw,30px);line-height:1.22;color:#f5ede2}
 .folio .evidence .folio-cell:nth-child(2)>p{color:#e3e5a8}
