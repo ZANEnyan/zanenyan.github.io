@@ -176,13 +176,20 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       });
     }
   }
+  function setFade(surfaces,amount){
+    for(const mat of surfaces){
+      const alpha=mat.userData.restOpacity ?? 1;
+      mat.opacity=alpha*amount;
+      mat.transparent=alpha<1 || amount<1;
+    }
+  }
   function resetRack() {
     resetMotion();
     prepare();
     for (const item of items) {
       item.disc.visible=true;item.nearness=0;item.hoverTilt.set(0,0);
       resetSweep(item);
-      for (const mat of item.surfaces) {mat.opacity=1; mat.transparent=false}
+      setFade(item.surfaces,1);
     }
     lastFrame=0; speed=0; selected=-1; position=goal; snapshots=[];
     trackMouse=false;hover=-1;mouseTime=-Infinity;sweepSpeed.set(0,0);caption();
@@ -209,48 +216,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
       renderer.toneMapping=mapping;
     }
   }
-  // Match the linear offscreen pass Three.js r160 uses to render transmission.
-  // Keep the real materials so their linked programs are reused in both draws.
-  function prepareTransmissionPrograms() {
-    const background = new T.Group(), glassBacks = new T.Group();
-    background.add(glassBacks);
-    const glass = [];
-    for (const {disc} of items) {
-      for (const mesh of disc.children) {
-        const material = mesh.material;
-        if (!material.visible) continue;
-        if (material.transmission > 0 && material.side === T.DoubleSide) {
-          glass.push({material, transparent: material.transparent});
-          glassBacks.add(new T.Mesh(mesh.geometry, material));
-        } else if (!material.transmission && !material.transparent) {
-          background.add(new T.Mesh(mesh.geometry, material));
-        }
-      }
-    }
-    if (!glass.length) return;
-    const previous = renderer.getRenderTarget();
-    const target = new T.WebGLRenderTarget(1, 1, {depthBuffer: false});
-    try {
-      renderer.setRenderTarget(target);
-      for (const {material} of glass) material.side = T.BackSide;
-      renderer.compile(background, galleryLens, discScene);
-      if (items.length > 1) {
-        for (const {material} of glass) material.transparent = true;
-        renderer.compile(glassBacks, galleryLens, discScene);
-      }
-    } catch (error) {
-      console.warn('Preparing disc transmission during the warm-up draws instead.', error);
-    } finally {
-      for (const {material, transparent} of glass) {
-        material.side = T.DoubleSide;
-        material.transparent = transparent;
-      }
-      renderer.setRenderTarget(previous);
-      target.dispose();
-    }
-  }
-  // Exercise both real draw passes before the canvas is attached. Transparent
-  // double-sided rims and the transmission pass have first-use GL work of their own.
+  // Warm both steady and fading surfaces before the canvas is attached.
   async function warm() {
     if (!items.length) return;
     const mapping=renderer.toneMapping, exposure=renderer.toneMappingExposure;
@@ -275,7 +241,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     } finally {
       for (const item of items) {
         item.disc.visible=false;
-        for (const mat of item.surfaces) {mat.transparent=false;mat.opacity=1}
+        setFade(item.surfaces,1);
       }
       selected=-1;snapshots=[];progress=0;lens=galleryLens;lastFrame=0;
       renderer.toneMapping=mapping;
@@ -590,7 +556,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
         turn.setFromAxisAngle(up,direction*f*.62);
         disc.quaternion.copy(turn).multiply(from.q);
         disc.scale.setScalar(from.r*(1-.42*f));
-        for (const mat of surfaces) mat.opacity=1-f;
+        setFade(surfaces,1-f);
         continue;
       }
       // One uninterrupted arc, approaching from the front and dropping onto the spindle.
@@ -609,12 +575,17 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (phase==='browsing' || phase==='entering') layoutRack(document.timeline.currentTime??performance.now(),cameraAnimating);
     else if (phase==='inserting' || phase==='ejecting') layoutInsertion();
   }
-  // r160 derives its internal transmission target from this getter. Limit only
-  // the refracted background, never the visible canvas, textures or viewport.
-  const fullBuffer=renderer.getDrawingBufferSize;
-  function hubBuffer(v){
-    fullBuffer.call(renderer,v);
-    return v.set(Math.max(1,Math.floor(v.x*.5)),Math.max(1,Math.floor(v.y*.5)));
+  // Limit the combined tilt, including momentum, rack perspective and
+  // camera handoff. A one-sided print must always face the actual eye.
+  const eye=new T.Vector3(),axis=new T.Vector3(),normal=new T.Vector3();
+  const maxViewAngle=T.MathUtils.degToRad(75);
+  function faceViewer(disc){
+    eye.subVectors(lens.position,disc.position).normalize();
+    normal.set(0,0,1).applyQuaternion(disc.quaternion);
+    const cosine=normal.dot(eye);
+    if(cosine>=Math.cos(maxViewAngle))return;
+    axis.crossVectors(normal,eye).normalize();
+    disc.rotateOnWorldAxis(axis,Math.acos(clamp(cosine,-1,1))-maxViewAngle);
   }
   function drawDiscs() {
     const blend=smooth(.30,.90,progress);
@@ -622,16 +593,13 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     for (const {light,power} of studioLights) light.intensity=power*blend;
     const mapping=renderer.toneMapping, exposure=renderer.toneMappingExposure;
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mix(.86,1.05,blend);
-    const clear=renderer.autoClear, oldScale=renderer.transmissionResolutionScale;
+    for(const {disc} of items)if(disc.visible)faceViewer(disc);
+    const clear=renderer.autoClear;
     renderer.autoClear=false;
     try {
       if (lens!==camera) renderer.clearDepth();
-      if('transmissionResolutionScale' in renderer)renderer.transmissionResolutionScale=.5;
-      else if(T.REVISION==='160')renderer.getDrawingBufferSize=hubBuffer;
       renderer.render(discScene,lens);
     } finally {
-      if(oldScale!==undefined)renderer.transmissionResolutionScale=oldScale;
-      else if(T.REVISION==='160')renderer.getDrawingBufferSize=fullBuffer;
       renderer.autoClear=clear;
       renderer.toneMapping=mapping;renderer.toneMappingExposure=exposure;
     }
@@ -706,7 +674,11 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
         if(!turnDisc)snap=null;
       }
       if (gesture.mode==='spin') {
-        spinning=gesture.pick; spinX=clamp(dy*.0045*.95,-Math.PI,Math.PI); spinY=dx*.0045*.95;
+        // Keep the original response near zero and ease into the stops.
+        spinning=gesture.pick;
+        const pitch=T.MathUtils.degToRad(13),yaw=T.MathUtils.degToRad(18);
+        spinX=pitch*Math.tanh(dy*.004275/pitch);
+        spinY=yaw*Math.tanh(dx*.004275/yaw);
       } else if (slotCount>1) {
         const span=stage.clientWidth/(camera.aspect<.9?2:5.7), now=performance.now();
         position=gesture.start-dx/span;
@@ -784,7 +756,7 @@ function createDiscGallery(T, scene, camera, renderer, games, redraw, insert, ma
     if (detail.hidden) pick(centreSlot());
     else flow.scrollTo({top:flow.clientHeight,behavior:reduced.matches?'instant':'smooth'});
   },signal);
-  return {prepare,submitPrograms,prepareTransmissionPrograms,warm,enter,browse,clear,layout,render,phaseTo,
+  return {prepare,submitPrograms,warm,enter,browse,clear,layout,render,phaseTo,
     travelling:()=>phase==='entering' || phase==='inserting' || phase==='ejecting' ||
       (phase==='browsing' && (!rackSettled() || movingSurface || gesture?.mode==='browse' ||
         gesture?.mode==='spin')),

@@ -159,8 +159,7 @@ async function setup(castings,studio,renderer,reflection,session){
  }
  function setScale(scale){
   if(activeScale===scale)return;
-  // Resizing MSAA + transmission on each hover stalled the first frames.
-  // Keep both allocations, vary the viewport and scale only the clipped canvas.
+  // Keep the MSAA allocation stable during hover. Vary only the viewport and clipped canvas.
   activeScale=scale;
   const c=renderer.domElement;
   const w=Math.max(1,Math.round(c.width*scale)),h=Math.max(1,Math.round(c.height*scale));
@@ -245,7 +244,6 @@ async function setup(castings,studio,renderer,reflection,session){
   // objects, so case labels and print downloads need not delay compilation.
   const discPrograms=reflection.ready.then(()=>{
    if(signal.aborted)return;
-   rack.prepareTransmissionPrograms();
    return rack.submitPrograms();
   }).catch(error=>console.warn('Early disc compile skipped',error));
   gameReading.primeType();
