@@ -6610,6 +6610,8 @@ window.portfolioAssets={"base":"https://raw.githubusercontent.com/ZANEnyan/zanen
 </script><script data-source="delivery.js">
 /* All executable code is part of the HTML. Only failed media can reach the
    read-only mirror, pinned to an approved snapshot of this site's own assets. */
+// Only these short, site-authored reasons may be shown in reading mode.
+class ConsoleIssue extends Error {}
 const delivery = (() => {
   const {base,files,unmirrored,checks}=window.portfolioAssets;
   const here=new URL('.',location.href).href;
@@ -6625,18 +6627,44 @@ const delivery = (() => {
     return path && files[path] ? base+path : '';
   }
   function source(url){return saved.get(key(url)) || url}
-  async function timed(job,ms=9000){
-    let timer;
+  // One timer per attempt. Only real bytes extend an active startup transfer.
+  // The scene still owns the overall deadline, cancellation and user opt-out.
+  async function timed(start){
+    const idle=9000;
+    let timer,last=performance.now();
+    const timeout=new Promise((_,reject)=>{
+      function check(){
+        const left=idle-(performance.now()-last);
+        if(left>0)timer=setTimeout(check,left);
+        else reject(new DOMException('Asset did not finish','TimeoutError'));
+      }
+      timer=setTimeout(check,idle);
+    });
+    try{return await Promise.race([start(()=>{last=performance.now()}),timeout])}
+    finally{clearTimeout(timer)}
+  }
+  async function transfer(response,expected,progress){
+    if(!expected || !response.body?.getReader)return response.arrayBuffer();
+    const reader=response.body.getReader(),bytes=new Uint8Array(expected);
+    let offset=0;
     try{
-      return await Promise.race([job,new Promise((_,reject)=>{
-        timer=setTimeout(()=>reject(new Error('Asset did not finish')),ms);
-      })]);
-    }finally{clearTimeout(timer)}
+      while(true){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(!value.byteLength)continue;
+        if(offset+value.byteLength>expected)throw new Error('Invalid asset length');
+        bytes.set(value,offset);
+        offset+=value.byteLength;
+        progress();
+      }
+    }finally{reader.releaseLock()}
+    if(offset!==expected)throw new Error('Invalid asset length');
+    return bytes.buffer;
   }
   // A 200 response is not proof that its body matches the current build.
-  // The deadline covers both headers and bytes; don't let a stalled read leak.
-  async function read(url,{hint=false,...options}={}){
+  async function read(url,{hint=false,asset,bytes,...options}={}){
     const path=key(url);
+    const expected=files[path] || unmirrored[path] || bytes;
     let last;
     for(const target of hint?[source(url)]:new Set([source(url),mirror(url)])){
       if(!target)continue;
@@ -6645,11 +6673,10 @@ const delivery = (() => {
       const cancel=()=>controller.abort();
       options.signal?.addEventListener('abort',cancel,{once:true});
       try{
-        const result=await timed((async()=>{
+        const result=await timed(async progress=>{
           const response=await fetch(target,{...options,signal:controller.signal});
           if(response.status!==200)throw new Error('HTTP '+response.status);
-          const body=await response.arrayBuffer();
-          const expected=files[path] || unmirrored[path];
+          const body=asset ? await transfer(response,expected,progress) : await response.arrayBuffer();
           if(!body.byteLength || (expected && body.byteLength!==expected))throw new Error('Invalid asset length');
           if(checks[path] && globalThis.crypto?.subtle){
             const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',body));
@@ -6658,11 +6685,16 @@ const delivery = (() => {
           // A speculative transfer only fills the HTTP cache. Don't retain
           // bytes, decode, or retry across origins until it becomes visible.
           if(!hint)return new Response(body);
-        })());
+        });
         if(target===mirror(url))saved.set(path,target);
         return result;
       }catch(e){last=e;controller.abort()}
       finally{options.signal?.removeEventListener('abort',cancel)}
+    }
+    options.signal?.throwIfAborted();
+    if(asset){
+      const reason=last?.name==='TimeoutError'?' download stalled.':' could not be loaded.';
+      throw new ConsoleIssue(asset+reason,{cause:last});
     }
     throw last || new Error('Missing asset');
   }
@@ -6690,7 +6722,7 @@ const delivery = (() => {
       // the original src at a different resolution.
       img.src=target;
       img.removeAttribute('srcset');
-      await timed(img.decode());
+      await timed(()=>img.decode());
       if(img.src===target && img.naturalWidth && key(original))saved.set(key(original),target);
     })().finally(()=>{if(repairs.get(img)?.promise===request)repairs.delete(img)});
     repairs.set(img,{target,promise:request});
@@ -6707,7 +6739,7 @@ const delivery = (() => {
   async function decodeImage(img,url,signal){
     if(url)img.src=source(url);
     const initial=img.src;
-    try{await timed(img.decode())}
+    try{await timed(()=>img.decode())}
     catch(error){
       signal?.throwIfAborted();
       // A header can expose naturalWidth long before all pixels arrive.
@@ -9418,7 +9450,8 @@ let currentView = 'home', flight = null;
 let setGameCamera = null, stopConsole = null, gameUnavailable = false;
 let directProjects=false;
 const choices=document.querySelector('#project-choices');
-function showProjectAccess(selectedId){
+function showProjectAccess(selectedId,reason){
+ if(reason)previewNote.querySelector('span').textContent=reason;
  stage.setAttribute('data-unavailable','');
  // Keep the static console as the accessible project shortcut in reading mode.
  if(!stage.querySelector('#view-projects')){
@@ -11509,10 +11542,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 async function loadConsoleFilm(signal,stop){
  const {film}=window.portfolioAssets;
  const source=stage.clientWidth/stage.clientHeight<.84?film.tall:film.wide;
- const response=await delivery.fetch(source.path,{priority:'high',signal});
+ const response=await delivery.fetch(source.path,{asset:'Console video',bytes:source.bytes,priority:'high',signal});
  const bytes=await response.arrayBuffer();
  signal.throwIfAborted();
- if(bytes.byteLength!==source.bytes)throw Error('Truncated console reel');
  // The file is verified. iOS may defer the first decoded image until the
  // Games tap. Never gate that same tap on loadeddata or autoplay.
  const video=document.createElement('video');
@@ -11525,11 +11557,11 @@ async function loadConsoleFilm(signal,stop){
  video.style.cssText='position:absolute;bottom:0;right:0;opacity:0;pointer-events:none';
  stage.prepend(video);
  const uri=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
- const fail=()=>stop(Error('Unable to decode the console reel'));
+ const fail=()=>stop(new ConsoleIssue('The console video could not be decoded.'));
  video.addEventListener('error',fail,{signal});
  video.addEventListener('durationchange',()=>{
   if(Number.isFinite(video.duration) && video.duration>0 && Math.abs(video.duration*source.fps-source.frames)>1)
-   stop(Error('Incomplete console reel'));
+   stop(new ConsoleIssue('The console video is incomplete.'));
  },{signal});
  signal.addEventListener('abort',()=>{
   video.pause();video.remove();video.replaceChildren();video.load();URL.revokeObjectURL(uri);
@@ -12747,7 +12779,7 @@ async function setup(renderer,session,stop){
  const media=loadConsoleFilm(signal,stop);
  const {keys,discs}=window.portfolioAssets.film;
  const reflection=renderer.portfolioSoftware?{ready:Promise.resolve()}:loadDiscReflection(T,renderer,signal);
- const lights=renderer.portfolioSoftware?null:delivery.fetch('assets/softbox-ltc.bin',{signal}).then(r=>r.arrayBuffer());
+ const lights=renderer.portfolioSoftware?null:delivery.fetch('assets/softbox-ltc.bin',{asset:'Lighting data',signal}).then(r=>r.arrayBuffer());
  let hiddenAt=null,paused=0;
  const clock=(now=performance.now())=>(hiddenAt??now)-paused;
  let warming=true,raf=0,motion=null,lid=0,insertion=0;
@@ -12896,7 +12928,7 @@ async function setup(renderer,session,stop){
    if(shot!==motion || document.hidden || signal.aborted)return;
    // A policy can deny playback but still permit seeking to an exact pose.
    // Keep the live rack and the user's selection whenever the frame is usable.
-   if(err.name!=='NotAllowedError')return stop(err);
+   if(err.name!=='NotAllowedError')return stop(new ConsoleIssue('Console video playback failed.',{cause:err}));
    shot.still=true;
    film.seek(shot.range[0]+shot.range[1]);
   }).catch(stop);
@@ -12972,7 +13004,7 @@ async function setup(renderer,session,stop){
   // Test actual lack of progress. A newly presented frame can land on the
   // first tick after the browser or its compositor was unresponsive.
   if(waiting || frame>count+fps/6){
-   if(now-s.updated>4000){stop(Error('Console playback stopped'));return false}
+   if(now-s.updated>4000){stop(new ConsoleIssue('Console video playback stalled.'));return false}
    if(!waiting && s.last>=0 && !s.recovering){
     s.recovering=true;video.pause();film.seek(first+count);
    }
@@ -13064,7 +13096,7 @@ window.ensureConsole=()=>{
   const life=new AbortController(),session={signal:life.signal,inserting:null};
   let renderer,initialized=false;
   // This bounds only the optional 3D path. Do not send a slow page to the PDF reader.
-  const deadline=setTimeout(()=>stop(new Error('3D initialization exceeded 30 seconds')),30000);
+  const deadline=setTimeout(()=>stop(new ConsoleIssue('The 3D console took over 30 seconds to start.')),30000);
   stopConsole=stop;
   function stop(error){
    if(life.signal.aborted)return;
@@ -13087,7 +13119,7 @@ window.ensureConsole=()=>{
     // Keep an open article and its scroll position. If a disc was already
     // selected when the GPU failed, finish the transition through the HTML reader.
     if(gameFlow.hasAttribute('data-reading'))directProjects=true;
-    showProjectAccess(session.inserting);
+    showProjectAccess(session.inserting,error instanceof ConsoleIssue ? error.message : undefined);
     queueNavSurfaces();
    }finally{
     resolve();
@@ -13107,10 +13139,11 @@ window.ensureConsole=()=>{
   Promise.resolve().then(async()=>{
    if(life.signal.aborted)return;
    // One real context, reused for rendering. Avoid all geometry and maps on failure.
-   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-   renderer.domElement.addEventListener('webglcontextlost',()=>stop(new Error('WebGL context lost')),{signal:life.signal});
+   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}
+   catch(error){throw new ConsoleIssue('3D graphics are unavailable.',{cause:error})}
+   renderer.domElement.addEventListener('webglcontextlost',()=>stop(new ConsoleIssue('The 3D graphics connection was lost.')),{signal:life.signal});
    const gl=renderer.getContext();
-   if(gl.isContextLost())throw new Error('WebGL context unavailable');
+   if(gl.isContextLost())throw new ConsoleIssue('3D graphics are unavailable.');
    // Apply only to explicit CPU rasterizers. Missing renderer info, lack of
    // parallel compile, a particular browser or a location are not enough.
    let software=false;
